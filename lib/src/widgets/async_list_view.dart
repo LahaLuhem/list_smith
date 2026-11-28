@@ -659,6 +659,8 @@ class _AsyncListViewState<T extends Object>()
     if (!wasSearching && !isSearching) {
       // The feed stays, so nothing parks, restores or reloads: the display filters it again.
       widget.observer?.onQueryCommitted(query);
+      // Nothing else hears a filter change, and one that empties the screen pages on.
+      _maybeAdvancePastEmptyPage();
 
       return null;
     }

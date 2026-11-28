@@ -32,10 +32,10 @@ void main() {
       },
       outline: (tester, example) async {
         final api = _OrderApi();
-        await _pumpOrder(tester, api, query: example.builtQuery);
+        await _pumpOrder(tester, api.fetchPage, query: example.builtQuery);
         await drain(tester);
         for (final query in example.typedQueries) {
-          await _pumpOrder(tester, api, query: query);
+          await _pumpOrder(tester, api.fetchPage, query: query);
           await settle(tester);
         }
 
@@ -46,18 +46,31 @@ void main() {
 
     scenarioWidgets('a query nothing matches shows the no-results surface', (tester) async {
       final api = _OrderApi();
-      await _pumpOrder(tester, api);
+      await _pumpOrder(tester, api.fetchPage);
       await drain(tester);
 
-      await _pumpOrder(tester, api, query: 'rivet');
+      await _pumpOrder(tester, api.fetchPage, query: 'rivet');
       await settle(tester);
 
       check(find.text('no results for rivet').evaluate()).length.equals(1);
     });
 
+    scenarioWidgets('a query nothing loaded matches pages on until its lines show', (tester) async {
+      final api = _PagedApi();
+      await _pumpOrder(tester, api.fetchPage);
+      await drain(tester);
+      // Premise: the rows fill the screen, so no row near the end asked for page 1.
+      check(api.requestedPageIndexes).deepEquals([0]);
+
+      await _pumpOrder(tester, api.fetchPage, query: 'late');
+      await settle(tester);
+
+      check(find.text('line 41 part 41 late').evaluate()).length.equals(1);
+    });
+
     scenarioWidgets('a new line that matches joins the lines shown', (tester) async {
       final controller = ListSmithController<_Line>();
-      await _pumpOrder(tester, _OrderApi(), query: 'bolt', controller: controller);
+      await _pumpOrder(tester, _OrderApi().fetchPage, query: 'bolt', controller: controller);
       await drain(tester);
       const newLine = (id: 7, name: 'bolt M10');
 
@@ -71,7 +84,7 @@ void main() {
       tester,
     ) async {
       final controller = ListSmithController<_Line>();
-      await _pumpOrder(tester, _OrderApi(), query: 'bolt', controller: controller);
+      await _pumpOrder(tester, _OrderApi().fetchPage, query: 'bolt', controller: controller);
       await drain(tester);
 
       controller.upsert((id: 1, name: 'nut M5'));
@@ -82,7 +95,7 @@ void main() {
 
     scenarioWidgets("a pull's fresh lines are matched too", (tester) async {
       final api = _OrderApi();
-      await _pumpOrder(tester, api, query: 'bolt');
+      await _pumpOrder(tester, api.fetchPage, query: 'bolt');
       await drain(tester);
       const renamedLine = (id: 2, name: 'bolt M8 zinc');
       api.lines[1] = renamedLine;
@@ -96,7 +109,7 @@ void main() {
       final controller = ListSmithController<_Line>();
       await _pumpOrder(
         tester,
-        _OrderApi(),
+        _OrderApi().fetchPage,
         query: 'nut',
         order: SortedBy((a, b) => a.name.compareTo(b.name)),
         controller: controller,
@@ -119,12 +132,12 @@ void main() {
         return _nameContains(line, query);
       }
 
-      await _pumpOrder(tester, api, query: 'bolt');
+      await _pumpOrder(tester, api.fetchPage, query: 'bolt');
       await drain(tester);
-      await _pumpOrder(tester, api, query: 'bolt', searchBy: countingSearchBy);
+      await _pumpOrder(tester, api.fetchPage, query: 'bolt', searchBy: countingSearchBy);
       await drain(tester);
       final rebuildCallCount = searchByCallCount;
-      await _pumpOrder(tester, api, query: 'nut', searchBy: countingSearchBy);
+      await _pumpOrder(tester, api.fetchPage, query: 'nut', searchBy: countingSearchBy);
       await settle(tester);
 
       check(rebuildCallCount).equals(0);
@@ -156,10 +169,30 @@ final class _OrderApi() {
   });
 }
 
-/// The order's lines, searched locally for [query]. Pumping again with another query types it.
+/// A paged feed of 60 lines, 20 a page, where only the last page's lines are late.
+final class _PagedApi() {
+  final requestedPageIndexes = <int>[];
+
+  PageFetcher<_Line> get fetchPage => PageFetcher.withHasMore((request) async {
+    requestedPageIndexes.add(request.pageIndex);
+    final firstId = request.pageIndex * request.pageSize + 1;
+    final lastId = firstId + request.pageSize - 1;
+
+    return (
+      [
+        for (var id = firstId; id <= lastId; id++)
+          (id: id, name: id > 40 ? 'part $id late' : 'part $id'),
+      ],
+      hasMore: lastId < 60,
+    );
+  });
+}
+
+/// Lines from [fetchPage] in 100 px rows, searched locally for [query]. Pumping again with another
+/// query types it.
 Future<void> _pumpOrder(
   WidgetTester tester,
-  _OrderApi api, {
+  PageFetcher<_Line> fetchPage, {
   String query = '',
   SyncSearchPredicate<_Line> searchBy = _nameContains,
   ItemOrder<_Line> order = const UnknownOrder(),
@@ -167,7 +200,7 @@ Future<void> _pumpOrder(
 }) => pumpListSmith(
   tester,
   ListSmith<_Line>.async(
-    fetchPage: api.fetchPage,
+    fetchPage: fetchPage,
     itemIdGetter: (line) => line.id,
     search: LocalSearch(searchBy: searchBy),
     query: query,
@@ -175,6 +208,6 @@ Future<void> _pumpOrder(
     order: order,
     controller: controller,
     noResultsBuilder: (_, query) => Text('no results for $query'),
-    itemBuilder: (_, line, _) => Text(_textOf(line)),
+    itemBuilder: (_, line, _) => SizedBox(height: 100, child: Text(_textOf(line))),
   ),
 );
