@@ -21,7 +21,8 @@ final class const AsyncSource<T extends Object>({
   /// Whether the list has pull-to-refresh, and how its indicator is drawn.
   required final Refresh refresh,
 
-  /// Whether the list is searchable, and how: [NoSearch] for none, [AsyncSearch] for a search mode.
+  /// Whether the list is searchable, and how: [NoSearch] for none, [AsyncSearch] to fetch results,
+  /// [LocalSearch] to filter the rows it holds.
   required final Search<T> search,
 
   /// Tells items apart, for de-dup, edits and keeping each row with its item.

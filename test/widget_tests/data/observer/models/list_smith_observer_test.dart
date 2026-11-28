@@ -44,7 +44,7 @@ void main() {
       },
       outline: (tester, trigger) async {
         final observer = RecordingListSmithObserver();
-        final controller = ListSmithController();
+        final controller = ListSmithController<int>();
         // The fetchers write into the observer's log, so one list holds the order of both.
         void logFetch(int pageIndex, FetchTrigger trigger) =>
             observer.events.add('fetch($pageIndex:${trigger.name})');
@@ -185,7 +185,7 @@ void main() {
       tester,
     ) async {
       final observer = RecordingListSmithObserver();
-      final controller = ListSmithController();
+      final controller = ListSmithController<int>();
       final search = AsyncSearch(
         fetchPage: SearchPageFetcher(
           (request) async => request.pageIndex == 0 ? const [99] : const <int>[],
@@ -243,11 +243,33 @@ void main() {
           .deepEquals(['searchModeChanged(false)']);
     });
 
+    scenarioWidgets('a local search reports a committed query and nothing else', (tester) async {
+      final observer = RecordingListSmithObserver();
+      Future<void> pump(String query) => _pumpObserved(
+        tester,
+        observer,
+        fetchPage: PageFetcher(
+          (request) async => request.pageIndex == 0 ? const [1, 2, 3] : const <int>[],
+        ),
+        search: LocalSearch(searchBy: (item, query) => '$item' == query),
+        query: query,
+      );
+      await pump('');
+      await drain(tester);
+      observer.events.clear();
+
+      await pump('2');
+      await settle(tester);
+
+      check(observer.events.whereNot((event) => event.startsWith('pageLoaded')))
+          .deepEquals(['queryCommitted(2)']);
+    });
+
     scenarioWidgets('onReload reports invalidated for invalidate() and reset(), once each', (
       tester,
     ) async {
       final observer = RecordingListSmithObserver();
-      final controller = ListSmithController();
+      final controller = ListSmithController<int>();
       await _pumpObserved(
         tester,
         observer,
@@ -298,7 +320,7 @@ Future<void> _pumpObserved(
   required PageFetcher<int> fetchPage,
   Search<int> search = const NoSearch(),
   String query = '',
-  ListSmithController? controller,
+  ListSmithController<int>? controller,
 }) => pumpListSmith(
   tester,
   ListSmith.async(

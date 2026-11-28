@@ -7,7 +7,10 @@ enum SearchView() {
   feed,
 
   /// A search's results, fetched for the query.
-  results;
+  results,
+
+  /// The feed, filtered by the query.
+  filtered;
 
   /// Whether the pages are a search's results, which keep the server's order and take no new item.
   bool get isResults => this == results;

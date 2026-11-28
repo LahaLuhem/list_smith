@@ -111,12 +111,12 @@ class _AsyncListViewState<T extends Object>()
   /// Tripped by the 1st [didChangeDependencies], which attaches the controller.
   final _attachTripwire = Tripwire();
 
-  /// Memo for [_displayFor], keyed on the paging state, the edit counter, the mode and, while edits are
-  /// pending, the grouping. One cell, so the parts can't drift.
+  /// Memo for [_displayFor], keyed on the paging state, the edit counter, the committed search and,
+  /// while edits are pending, the grouping. One cell, so the parts can't drift.
   ({
     PagingState<T> raw,
     int editStamp,
-    bool isSearchMode,
+    _CommittedSearch<T> committedSearch,
     Grouping<T>? editGrouping,
     _Display<T> display,
   })?
@@ -500,31 +500,39 @@ class _AsyncListViewState<T extends Object>()
         : pages.length;
   }
 
-  /// What renders, [pagingState] with the local edits applied and overlap duplicates dropped, and the ids
-  /// in it. The paging state's own pages stay raw, why in APPENDIX.md, `overlap-dedup`.
+  /// What renders, [pagingState] with the local edits applied, overlap duplicates dropped and a local
+  /// query's filter last, so edits are matched as they show, and the ids in it. The paging state's own
+  /// pages stay raw, why in APPENDIX.md, `overlap-dedup`.
   _Display<T> _displayFor(PagingState<T> pagingState) {
     final pages = pagingState.pages;
     if (pages == null) return (pagingState: pagingState, shownIds: const {});
 
     // Only edits read it, so an inline grouping keeps de-dup cached.
     final editGrouping = _editStoreNotifier.isEmpty ? null : widget.grouping;
-    final isSearchMode = _committedSearchNotifier.value.view.isResults;
+    // The filter's predicate is no key, so an inline one waits for the next commit or data change.
+    final committedSearch = _committedSearchNotifier.value;
     final displayMemo = _displayMemo;
     if (displayMemo != null &&
         identical(pagingState, displayMemo.raw) &&
         displayMemo.editStamp == _editStoreNotifier.value &&
-        displayMemo.isSearchMode == isSearchMode &&
+        identical(committedSearch, displayMemo.committedSearch) &&
         identical(editGrouping, displayMemo.editGrouping)) {
       return displayMemo.display;
     }
 
-    final display = _editStoreNotifier.isEmpty
+    final editedDisplay = _editStoreNotifier.isEmpty
         ? _dedupedDisplay(pagingState)
-        : _editedDisplay(pagingState, pages, isSearchMode: isSearchMode);
+        : _editedDisplay(pagingState, pages, isSearchMode: committedSearch.view.isResults);
+    final filterPredicate = committedSearch.view != .filtered
+        ? null
+        : widget.source.search.filterPredicate;
+    final display = filterPredicate == null
+        ? editedDisplay
+        : _filteredDisplay(editedDisplay, filterPredicate, committedSearch.query);
     _displayMemo = (
       raw: pagingState,
       editStamp: _editStoreNotifier.value,
-      isSearchMode: isSearchMode,
+      committedSearch: committedSearch,
       editGrouping: editGrouping,
       display: display,
     );
@@ -562,6 +570,26 @@ class _AsyncListViewState<T extends Object>()
     );
 
     return (pagingState: pagingState.copyWith(pages: displayPages), shownIds: shownIds);
+  }
+
+  /// [display] keeping the rows [filterPredicate] matches to [query].
+  _Display<T> _filteredDisplay(
+    _Display<T> display,
+    SyncSearchPredicate<T> filterPredicate,
+    String query,
+  ) {
+    final itemIdGetter = widget.source.itemIdGetter;
+    final shownIds = <Object>{};
+
+    return (
+      pagingState: display.pagingState.filterItems((item) {
+        final isMatch = filterPredicate(item, query);
+        if (isMatch) shownIds.add(itemIdGetter(item));
+
+        return isMatch;
+      }),
+      shownIds: shownIds,
+    );
   }
 
   /// Parked pages count too, so a feed kept while searching comes back with its edits.
@@ -617,7 +645,7 @@ class _AsyncListViewState<T extends Object>()
     return shouldAdvance;
   }
 
-  /// The run the commit starts, or null when a kept feed comes back owing nothing.
+  /// The run the commit starts, or null when the feed stays or a kept one comes back owing nothing.
   _ReloadRun<T>? _onSearchCommitted(String query, {SearchPageFetcher<T>? fetchPage}) {
     final wasSearching = _committedSearchNotifier.value.view.isResults;
     final committedSearch = _CommittedSearch(
@@ -626,13 +654,18 @@ class _AsyncListViewState<T extends Object>()
       fetchPage: fetchPage,
     );
     final isSearching = committedSearch.view.isResults;
-    final cacheAction = widget.source.search.cacheActionFor(
-      wasSearching: wasSearching,
-      isSearching: isSearching,
-    );
 
     _committedSearchNotifier.value = committedSearch;
-    final (:keptSnapshot, :reloadRun) = _runCacheAction(cacheAction);
+    if (!wasSearching && !isSearching) {
+      // The feed stays, so nothing parks, restores or reloads: the display filters it again.
+      widget.observer?.onQueryCommitted(query);
+
+      return null;
+    }
+
+    final (:keptSnapshot, :reloadRun) = _runCacheAction(
+      widget.source.search.cacheActionFor(wasSearching: wasSearching, isSearching: isSearching),
+    );
 
     widget.observer?.onQueryCommitted(query);
     if (wasSearching != isSearching) {

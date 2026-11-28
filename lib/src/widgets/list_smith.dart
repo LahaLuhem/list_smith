@@ -18,9 +18,9 @@ import 'sync_list_view.dart';
 /// or a paging controller. Every visible surface has a neutral widgets-layer default, so it drops into
 /// a Material, Cupertino or bespoke app without dragging in a look you didn't choose.
 ///
-/// [ListSmith.async] paginates over a [PageFetcher], and searches too when given an [AsyncSearch]. [ListSmith.sync]
-/// filters an in-memory list with a [SyncSearchPredicate]. A parameter meant for one mode is never silently
-/// inert on the other.
+/// [ListSmith.async] paginates over a [PageFetcher], and searches too when given an [AsyncSearch] or a
+/// [LocalSearch]. [ListSmith.sync] filters an in-memory list with a [SyncSearchPredicate]. A parameter
+/// meant for one mode is never silently inert on the other.
 class ListSmith<T extends Object> extends StatelessWidget {
   final ListSource<T> _source;
 
@@ -73,8 +73,8 @@ class ListSmith<T extends Object> extends StatelessWidget {
   /// the refresh indicator closes while the list is scrolled away. Turn it off if your app keeps its
   /// own scroll position.
   ///
-  /// 2 pairings are asserted: a non-empty [query] needs an [AsyncSearch], and a signal-reading end policy
-  /// needs `withSignal` fetchers on both the feed and the search.
+  /// 2 pairings are asserted: a non-empty [query] needs a search, [AsyncSearch] or [LocalSearch], and a
+  /// signal-reading end policy needs `withSignal` fetchers on both the feed and the search.
   new async({
     required PageFetcher<T> fetchPage,
     required ItemIdGetter<T> itemIdGetter,
@@ -100,8 +100,9 @@ class ListSmith<T extends Object> extends StatelessWidget {
     this.separatorBuilder,
     super.key,
   }) : assert(
-         search is AsyncSearch<T> || query.isEmpty,
-         'A query was set without search. Pass search: AsyncSearch(...) to turn it on.',
+         search is! NoSearch || query.isEmpty,
+         'A query was set without search. Pass search: AsyncSearch(...) or LocalSearch(...) to turn '
+         'it on.',
        ),
        assert(
          !endPolicy.requiresSignal || fetchPage.signalKind != .none,
