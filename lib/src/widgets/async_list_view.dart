@@ -81,10 +81,10 @@ class _AsyncListViewState<T extends Object>()
     extends State<AsyncListView<T>>
     with TickerProviderStateMixin
     implements ListSmithControllerHost<T> {
-  late final _debouncer = QueryDebouncer(
-    onCommitted: (query) => _onSearchCommitted(_CommittedSearch(query)),
-  );
-  late _CommittedSearch<T> _committedSearch;
+  late final _debouncer = QueryDebouncer(onCommitted: _onSearchCommitted);
+
+  /// The committed search. Search mode is read off it, never off the live `search:`.
+  late final ValueNotifier<_CommittedSearch<T>> _committedSearchNotifier;
 
   /// The pages and where the stream stands. Only the engine writes it, so a fetch starts only when the
   /// engine asks for one.
@@ -131,9 +131,6 @@ class _AsyncListViewState<T extends Object>()
 
   final _editStoreNotifier = EditStoreNotifier<T>();
 
-  /// Whether the shown pages are search results, picking no-results over the empty surface.
-  late final ValueNotifier<bool> _searchModeNotifier;
-
   /// The run in flight, a reload or a 1st-page load, null when there is none.
   _ReloadRun<T>? _runningReload;
 
@@ -150,10 +147,13 @@ class _AsyncListViewState<T extends Object>()
   void initState() {
     super.initState();
 
-    _committedSearch = _CommittedSearch(
-      QueryDebouncer.searchQueryOf(widget.query, minSearchLength: widget.minSearchLength),
+    final query = QueryDebouncer.searchQueryOf(
+      widget.query,
+      minSearchLength: widget.minSearchLength,
     );
-    _searchModeNotifier = ValueNotifier(_isSearchMode);
+    _committedSearchNotifier = ValueNotifier(
+      _CommittedSearch(query, view: widget.source.search.viewFor(query)),
+    );
     _pagingStateNotifier
       ..addListener(_dropDeadEdits)
       ..addListener(_maybeAdvancePastEmptyPage)
@@ -180,15 +180,16 @@ class _AsyncListViewState<T extends Object>()
       oldWidget.controller?.detach();
       widget.controller?.attach(this);
     }
-    if (oldWidget.source.supportsSearch && !widget.source.supportsSearch) {
-      // Lands like a cleared query, at once, so the results never page on with the feed's fetcher.
-      _debouncer.schedule('', .zero, minSearchLength: 0, committedQuery: _committedSearch.query);
+    final committedSearch = _committedSearchNotifier.value;
+    if (widget.source.search.viewFor(committedSearch.query) != committedSearch.view) {
+      // The search changed kind under the committed query, so it lands like a cleared one.
+      _debouncer.schedule('', .zero, minSearchLength: 0, committedQuery: committedSearch.query);
     } else if (widget.query != oldWidget.query) {
       _debouncer.schedule(
         widget.query,
         widget.searchDebounce,
         minSearchLength: widget.minSearchLength,
-        committedQuery: _committedSearch.query,
+        committedQuery: committedSearch.query,
       );
     }
     // Turned off mid-animation: a leaving row would otherwise build its deleted item again.
@@ -201,7 +202,7 @@ class _AsyncListViewState<T extends Object>()
     widget.controller?.detach();
     _debouncer.cancel();
     _pagingStateNotifier.dispose();
-    _searchModeNotifier.dispose();
+    _committedSearchNotifier.dispose();
     _editStoreNotifier.dispose();
     _rowTransitionsNotifier.dispose();
     _reloadErrorMotion.dispose();
@@ -210,14 +211,13 @@ class _AsyncListViewState<T extends Object>()
     super.dispose();
   }
 
-  bool get _isSearchMode => _committedSearch.query.isNotEmpty && widget.source.supportsSearch;
+  /// The committed results' fetcher, null on the feed.
+  SearchPageFetcher<T>? get _searchFetcher {
+    final committedSearch = _committedSearchNotifier.value;
+    if (!committedSearch.view.isResults) return null;
 
-  /// The committed search's fetcher, null on the feed.
-  SearchPageFetcher<T>? get _searchFetcher => switch (widget.source.search) {
-    final AsyncSearch<T> asyncSearch when _isSearchMode =>
-      _committedSearch.fetchPage ?? asyncSearch.fetchPage,
-    AsyncSearch<T>() || NoSearch() => null,
-  };
+    return committedSearch.fetchPage ?? widget.source.search.resultsFetcher;
+  }
 
   /// What the current mode's fetcher returns beside its items.
   SignalKind get _signalKind => _searchFetcher?.signalKind ?? widget.source.fetchPage.signalKind;
@@ -377,7 +377,7 @@ class _AsyncListViewState<T extends Object>()
     FetchTrigger trigger,
   ) async {
     final generation = _generation;
-    final isSearchMode = _isSearchMode;
+    final isSearchMode = _committedSearchNotifier.value.view.isResults;
 
     try {
       final (items, signal) = await _requestPage(pageIndex, previousSignal, trigger);
@@ -419,7 +419,7 @@ class _AsyncListViewState<T extends Object>()
           )
         : searchFetcher(
             SearchPageRequest(
-              query: _committedSearch.query,
+              query: _committedSearchNotifier.value.query,
               pageIndex: pageIndex,
               pageSize: widget.source.pageSize,
               trigger: trigger,
@@ -446,7 +446,7 @@ class _AsyncListViewState<T extends Object>()
     int readStamp,
     ValueGetter<Map<Object, T>> loadedItemsByIdGetter,
   ) {
-    final comparator = _comparatorFor(isSearchMode: _isSearchMode);
+    final comparator = _comparatorFor(isSearchMode: _committedSearchNotifier.value.view.isResults);
     late final loadedItemsById = loadedItemsByIdGetter();
 
     return _editStoreNotifier.removalStampsSince(
@@ -508,22 +508,23 @@ class _AsyncListViewState<T extends Object>()
 
     // Only edits read it, so an inline grouping keeps de-dup cached.
     final editGrouping = _editStoreNotifier.isEmpty ? null : widget.grouping;
+    final isSearchMode = _committedSearchNotifier.value.view.isResults;
     final displayMemo = _displayMemo;
     if (displayMemo != null &&
         identical(pagingState, displayMemo.raw) &&
         displayMemo.editStamp == _editStoreNotifier.value &&
-        displayMemo.isSearchMode == _searchModeNotifier.value &&
+        displayMemo.isSearchMode == isSearchMode &&
         identical(editGrouping, displayMemo.editGrouping)) {
       return displayMemo.display;
     }
 
     final display = _editStoreNotifier.isEmpty
         ? _dedupedDisplay(pagingState)
-        : _editedDisplay(pagingState, pages, isSearchMode: _searchModeNotifier.value);
+        : _editedDisplay(pagingState, pages, isSearchMode: isSearchMode);
     _displayMemo = (
       raw: pagingState,
       editStamp: _editStoreNotifier.value,
-      isSearchMode: _searchModeNotifier.value,
+      isSearchMode: isSearchMode,
       editGrouping: editGrouping,
       display: display,
     );
@@ -617,20 +618,25 @@ class _AsyncListViewState<T extends Object>()
   }
 
   /// The run the commit starts, or null when a kept feed comes back owing nothing.
-  _ReloadRun<T>? _onSearchCommitted(_CommittedSearch<T> committedSearch) {
-    final wasSearching = _searchModeNotifier.value;
-    _committedSearch = committedSearch;
+  _ReloadRun<T>? _onSearchCommitted(String query, {SearchPageFetcher<T>? fetchPage}) {
+    final wasSearching = _committedSearchNotifier.value.view.isResults;
+    final committedSearch = _CommittedSearch(
+      query,
+      view: widget.source.search.viewFor(query),
+      fetchPage: fetchPage,
+    );
+    final isSearching = committedSearch.view.isResults;
     final cacheAction = widget.source.search.cacheActionFor(
       wasSearching: wasSearching,
-      isSearching: _isSearchMode,
+      isSearching: isSearching,
     );
 
-    _searchModeNotifier.value = _isSearchMode;
+    _committedSearchNotifier.value = committedSearch;
     final (:keptSnapshot, :reloadRun) = _runCacheAction(cacheAction);
 
-    widget.observer?.onQueryCommitted(committedSearch.query);
-    if (wasSearching != _isSearchMode) {
-      widget.observer?.onSearchModeChanged(isSearchMode: _isSearchMode);
+    widget.observer?.onQueryCommitted(query);
+    if (wasSearching != isSearching) {
+      widget.observer?.onSearchModeChanged(isSearchMode: isSearching);
     }
     if (keptSnapshot == null) {
       widget.observer?.onReload(.queryChanged); // reset, not restored
@@ -724,10 +730,10 @@ class _AsyncListViewState<T extends Object>()
   Widget build(BuildContext context) {
     final pagedList = TripleValueListenableBuilder(
       firstListenable: _pagingStateNotifier,
-      secondListenable: _searchModeNotifier,
+      secondListenable: _committedSearchNotifier,
       // An edit only needs the rebuild, _displayFor reads the edits.
       thirdListenable: _editStoreNotifier,
-      builder: (context, state, isSearchMode, _, _) {
+      builder: (context, state, committedSearch, _, _) {
         final shownState = _shownPagingStateFor(state);
 
         return ValueListenableBuilder(
@@ -754,9 +760,9 @@ class _AsyncListViewState<T extends Object>()
             takesPullGetter: _takesPull,
             pullExtentListenable: _pullExtentNotifier,
             shouldKeepPosition: widget.source.shouldKeepPosition,
-            isSearchMode: isSearchMode,
-            query: _committedSearch.query,
-            startKey: _committedSearch,
+            showsQuery: committedSearch.view.showsQuery,
+            query: committedSearch.query,
+            startKey: committedSearch,
             reloadFailure: reloadFailure,
             separatorBuilder: widget.separatorBuilder,
             firstPageLoadingBuilder: widget.surfaces.firstPageLoadingBuilder,
@@ -860,8 +866,8 @@ class _AsyncListViewState<T extends Object>()
       query,
       searchDebounce ?? widget.searchDebounce,
       minSearchLength: minSearchLength ?? widget.minSearchLength,
-      committedQuery: _committedSearch.query,
-      onCommitted: (query) => _commitFromCode(_CommittedSearch(query, fetchPage: fetchPage)),
+      committedQuery: _committedSearchNotifier.value.query,
+      onCommitted: (query) => _commitFromCode(query, fetchPage: fetchPage),
     );
   }
 
@@ -871,7 +877,8 @@ class _AsyncListViewState<T extends Object>()
       widget.query,
       minSearchLength: widget.minSearchLength,
     );
-    if (_committedSearch.query == searchQuery && _committedSearch.fetchPage == null) {
+    final committedSearch = _committedSearchNotifier.value;
+    if (committedSearch.query == searchQuery && committedSearch.fetchPage == null) {
       _debouncer.cancel(); // a call still waiting
 
       return Future.syncValue(null);
@@ -881,14 +888,14 @@ class _AsyncListViewState<T extends Object>()
       widget.query,
       .zero,
       minSearchLength: widget.minSearchLength,
-      committedQuery: _committedSearch.query,
-      onCommitted: (query) => _commitFromCode(_CommittedSearch(query)),
+      committedQuery: committedSearch.query,
+      onCommitted: _commitFromCode,
     );
   }
 
-  /// Completes once the run [committedSearch] starts is done.
-  Future<void> _commitFromCode(_CommittedSearch<T> committedSearch) =>
-      _onSearchCommitted(committedSearch)?.doneFuture ?? Future.syncValue(null);
+  /// Completes once the run committing [query] starts is done.
+  Future<void> _commitFromCode(String query, {SearchPageFetcher<T>? fetchPage}) =>
+      _onSearchCommitted(query, fetchPage: fetchPage)?.doneFuture ?? Future.syncValue(null);
 
   /// Completes once the list shows fresh rows or its own loader, so the indicator never spins beside
   /// that loader.
@@ -1278,6 +1285,9 @@ final class _Rerun(var FetchTrigger trigger) {
 /// to key on.
 final class _CommittedSearch<T extends Object>(
   final String query, {
+
+  /// What its search made of [query].
+  required final SearchView view,
 
   /// Where its pages come from, null for the search's own.
   final SearchPageFetcher<T>? fetchPage,

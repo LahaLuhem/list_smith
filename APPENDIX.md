@@ -136,6 +136,9 @@ checkout without symlinks gets a file holding the path, where the fallback is ha
 - **Decision:** async search shares the one paging state. The fetch reads the committed search: an
   empty query runs `fetchPage`, anything else the `AsyncSearch` fetcher, or the one a
   [`search()`](#search-from-code) call passed. Search mode needs both.
+- **Each commit records what its search made of the query,** and search mode is read off the
+  commit, never the live `search:`, which can change kind between commits. A kind that would make
+  something else of the committed query clears it.
 - **Why one state:** paging, pull-to-refresh, the end policy and `refresh()` serve both modes, with
   no 2nd state to keep in step. `refresh()` while searching reloads the search.
 - **Cache policy is a pure decision the engine runs.** `actionFor(wasSearching, isSearching)`
@@ -145,8 +148,8 @@ checkout without symlinks gets a file holding the path, where the fallback is ha
   reach the parked feed, so the snapshot books it (`.refresh` outranks `.invalidated`) and the
   restore pays it with a `ReloadToCurrentDepth` reporting that trigger. A snapshot taken under a
   live feed run is born owing, since the reset strands that run. `reset()` drops the snapshot.
-- **No nullable fetcher.** The fetch pattern-matches `AsyncSearch` to reach it. A query without one
-  asserts in debug and pages normally in release.
+- **No nullable fetcher.** The search's resolver pattern-matches `AsyncSearch` to reach it. A query
+  without one asserts in debug and pages normally in release.
 - **A shared `QueryDebouncer`** owns the timer, trim, skip-unchanged and a commit from code on its
   way, but not the committed query: each list keeps its own and passes it in. A list seeds its 1st
   query synchronously, and a zero-debounce change commits on the next tick, so no `setState` lands

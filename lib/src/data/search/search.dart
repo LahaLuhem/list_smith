@@ -1,4 +1,5 @@
 export 'enums/cache_action.dart';
+export 'enums/search_view.dart';
 export 'extensions/search_cache_policy_resolver_extension.dart';
 export 'extensions/search_resolver_extension.dart';
 export 'models/search.dart';
