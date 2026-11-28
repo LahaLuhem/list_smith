@@ -55,8 +55,8 @@ class const PagedView<T extends Object>({
   /// Whether the row on top holds still when rows above it change, or a pull's room does.
   required final bool shouldKeepPosition,
 
-  /// Whether the current results are a search: picks the no-results surface over the empty one.
-  required final bool isSearchMode,
+  /// Whether a query shows: picks the no-results surface over the empty one.
+  required final bool showsQuery,
 
   /// The committed query, for [noResultsBuilder].
   required final String query,
@@ -85,10 +85,10 @@ class const PagedView<T extends Object>({
   /// See [firstPageLoadingBuilder]. Shown above what a failed reload kept.
   final ErrorBuilder? reloadErrorBuilder,
 
-  /// See [firstPageLoadingBuilder]. Shown when the source has no items in normal mode.
+  /// See [firstPageLoadingBuilder]. Shown when there are no items and no query shows.
   final WidgetBuilder? emptyBuilder,
 
-  /// See [firstPageLoadingBuilder]. Shown when a search yields nothing in search mode.
+  /// See [firstPageLoadingBuilder]. Shown when a query shows nothing.
   final NoResultsBuilder? noResultsBuilder,
 
   /// See [firstPageLoadingBuilder].
@@ -110,7 +110,7 @@ class const PagedView<T extends Object>({
         onRetry: onRetry,
         builder: firstPageErrorBuilder,
       ),
-      .noItemsFound when isSearchMode =>
+      .noItemsFound when showsQuery =>
         noResultsBuilder?.call(context, query) ?? const NeutralNoResultsIndicator(),
       .noItemsFound => emptyBuilder?.call(context) ?? const NeutralEmptyIndicator(),
       .ongoing || .subsequentPageError || .completed => null,
