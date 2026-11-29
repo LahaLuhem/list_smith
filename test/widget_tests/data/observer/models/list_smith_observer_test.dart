@@ -265,6 +265,40 @@ void main() {
           .deepEquals(['queryCommitted(2)']);
     });
 
+    scenarioWidgets('a search changing kind reports its query once, under the new kind', (
+      tester,
+    ) async {
+      final observer = RecordingListSmithObserver();
+      final fetchPage = PageFetcher<int>(
+        (request) async => request.pageIndex == 0 ? const [1, 2, 3] : const <int>[],
+      );
+      await _pumpObserved(
+        tester,
+        observer,
+        fetchPage: fetchPage,
+        search: AsyncSearch(
+          fetchPage: SearchPageFetcher(
+            (request) async => request.pageIndex == 0 ? const [99] : const <int>[],
+          ),
+        ),
+        query: '2',
+      );
+      await drain(tester);
+      observer.events.clear();
+
+      await _pumpObserved(
+        tester,
+        observer,
+        fetchPage: fetchPage,
+        search: LocalSearch(searchBy: (item, query) => '$item' == query),
+        query: '2',
+      );
+      await settle(tester);
+
+      check(observer.events.where((event) => event.startsWith('queryCommitted')))
+          .deepEquals(['queryCommitted(2)']);
+    });
+
     scenarioWidgets('onReload reports invalidated for invalidate() and reset(), once each', (
       tester,
     ) async {

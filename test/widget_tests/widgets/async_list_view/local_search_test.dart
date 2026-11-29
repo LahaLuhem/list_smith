@@ -144,7 +144,66 @@ void main() {
       check(searchByCallCount).isGreaterThan(0);
     });
   });
+
+  feature('ListSmith.async local search changing kind', () {
+    scenarioWidgets('AsyncSearch to LocalSearch filters the feed by the same query', (
+      tester,
+    ) async {
+      final api = _OrderApi();
+      await _pumpOrder(tester, api.fetchPage, query: 'bolt', search: _serverSearch);
+      await drain(tester);
+      // Premise: the server's results show.
+      check(_shownTexts()).deepEquals([_textOf(_serverLine)]);
+
+      await _pumpOrder(tester, api.fetchPage, query: 'bolt');
+      await settle(tester);
+
+      check(_shownTexts()).deepEquals(_boltLines.map(_textOf));
+    });
+
+    scenarioWidgets('LocalSearch to AsyncSearch fetches results for the same query', (
+      tester,
+    ) async {
+      final api = _OrderApi();
+      await _pumpOrder(tester, api.fetchPage, query: 'bolt');
+      await drain(tester);
+
+      await _pumpOrder(tester, api.fetchPage, query: 'bolt', search: _serverSearch);
+      await settle(tester);
+
+      check(_shownTexts()).deepEquals([_textOf(_serverLine)]);
+    });
+
+    scenarioWidgets('until a kind change lands, an edit still shows filtered', (tester) async {
+      final api = _OrderApi();
+      final controller = ListSmithController<_Line>();
+      await _pumpOrder(tester, api.fetchPage, query: 'bolt', controller: controller);
+      await drain(tester);
+      const editedLine = (id: 2, name: 'bolt M9');
+
+      // The edit and the switch share a frame, and the new search's commit waits for the next tick.
+      controller.upsert(editedLine);
+      await _pumpOrder(
+        tester,
+        api.fetchPage,
+        query: 'bolt',
+        search: _serverSearch,
+        controller: controller,
+      );
+
+      check(_shownTexts()).deepEquals([_boltLines.first, editedLine].map(_textOf));
+    });
+  });
 }
+
+const _serverLine = (id: 9, name: 'bolt from the server');
+
+/// A server search answering one line, whatever the query.
+final _serverSearch = AsyncSearch<_Line>(
+  fetchPage: SearchPageFetcher(
+    (request) async => request.pageIndex == 0 ? const [_serverLine] : const <_Line>[],
+  ),
+);
 
 bool _nameContains(_Line line, String query) => line.name.contains(query);
 
@@ -195,6 +254,7 @@ Future<void> _pumpOrder(
   PageFetcher<_Line> fetchPage, {
   String query = '',
   SyncSearchPredicate<_Line> searchBy = _nameContains,
+  Search<_Line>? search,
   ItemOrder<_Line> order = const UnknownOrder(),
   ListSmithController<_Line>? controller,
 }) => pumpListSmith(
@@ -202,7 +262,7 @@ Future<void> _pumpOrder(
   ListSmith<_Line>.async(
     fetchPage: fetchPage,
     itemIdGetter: (line) => line.id,
-    search: LocalSearch(searchBy: searchBy),
+    search: search ?? LocalSearch(searchBy: searchBy),
     query: query,
     searchDebounce: const Duration(milliseconds: 20),
     order: order,

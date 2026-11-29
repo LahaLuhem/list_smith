@@ -52,7 +52,8 @@ abstract base class const ListSmithObserver() {
 
   /// A search [query] took effect, after trimming, gating and debounce. Empty means back to the feed.
   ///
-  /// Fires on a change and on every [ListSmithController.search], not on the query a list starts with.
+  /// Fires on a change, a `search:` of another kind included, and on every [ListSmithController.search],
+  /// not on the query a list starts with.
   void onQueryCommitted(String query) {}
 
   /// The list crossed between normal and search mode. The edge only: [onQueryCommitted] fires on every

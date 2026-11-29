@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:checks/checks.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -253,6 +255,43 @@ void main() {
 
       check(find.text('item 1').evaluate()).length.equals(1);
       check(feedFetches).equals(1);
+    });
+
+    scenarioWidgets('until taking search away lands, results never page on through the feed', (
+      tester,
+    ) async {
+      final feedPageIndexes = <int>[];
+      final firstResultsCompleter = Completer<List<int>>();
+      Widget build({required Search<int> search, required String query}) => ListSmith.async(
+        fetchPage: PageFetcher((request) async {
+          feedPageIndexes.add(request.pageIndex);
+
+          return request.pageIndex == 0 ? const [1, 2, 3] : const <int>[];
+        }),
+        itemIdGetter: (item) => item,
+        pageSize: 3,
+        search: search,
+        query: query,
+        searchDebounce: const Duration(milliseconds: 20),
+        itemBuilder: (_, item, _) => Text('item $item'),
+      );
+      final search = AsyncSearch<int>(
+        fetchPage: SearchPageFetcher(
+          (request) => request.pageIndex == 0
+              ? firstResultsCompleter.future
+              : Future.syncValue(const <int>[]),
+        ),
+      );
+      await pumpListSmith(tester, build(search: search, query: 'ab'));
+      await drain(tester);
+
+      firstResultsCompleter.complete(const [97, 98, 99]);
+      // The full page lands in the frame that takes search away, so its last row asks for page 1.
+      await pumpListSmith(tester, build(search: const NoSearch(), query: ''));
+      await tester.pump(Duration.zero);
+      await drain(tester);
+
+      check(feedPageIndexes).first.equals(0);
     });
   });
 }
