@@ -1,7 +1,7 @@
 import 'package:meta/meta.dart';
 
 import '../enums/cache_action.dart';
-import '../enums/search_view.dart';
+import '../enums/display_kind.dart';
 import '../models/search.dart';
 import '../models/search_page_fetcher.dart';
 import '../typedefs/sync_search_predicate.dart';
@@ -22,7 +22,7 @@ extension SearchResolverExtension<T extends Object> on Search<T> {
       };
 
   /// What this search makes of a committed [query].
-  SearchView viewFor(String query) => switch (this) {
+  DisplayKind displayKindFor(String query) => switch (this) {
     AsyncSearch() when query.isNotEmpty => .results,
     LocalSearch() when query.isNotEmpty => .filtered,
     AsyncSearch() || LocalSearch() || NoSearch() => .feed,

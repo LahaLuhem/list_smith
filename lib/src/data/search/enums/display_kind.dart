@@ -2,7 +2,7 @@ import 'package:meta/meta.dart';
 
 /// What a committed query shows, as its search decides.
 @internal
-enum SearchView() {
+enum DisplayKind() {
   /// The feed: no query, or a search that takes none.
   feed,
 
