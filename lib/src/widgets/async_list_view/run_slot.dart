@@ -84,13 +84,16 @@ final class RunSlot<T extends Object>({
     return reloadRun;
   }
 
-  /// A re-read keeps the user's place. A refresh does what the pull is configured to do, falling back
-  /// to the pager's own reset when there is no gesture to read it off.
-  Reload _reloadFor(FetchTrigger trigger) => switch (trigger) {
-    .invalidated => const ReloadToCurrentDepth(),
-    _ => switch (pager.sourceGetter().refresh) {
+  /// A re-read keeps every loaded page, and so does any reload under a filter, whose rows come from all
+  /// of them. Otherwise a refresh does what the pull is configured to do, the pager's reset with no pull.
+  Reload _reloadFor(FetchTrigger trigger) {
+    if (trigger == .invalidated || pager.committedSearchGetter().displayKind == .filtered) {
+      return const ReloadToCurrentDepth();
+    }
+
+    return switch (pager.sourceGetter().refresh) {
       PullToRefresh(:final reload) => reload,
       NoRefresh() => const ResetToFirstPage(),
-    },
-  };
+    };
+  }
 }

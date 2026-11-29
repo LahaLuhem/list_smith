@@ -691,6 +691,10 @@ Every Dependabot PR, majors included, auto-merges through dartender's `ci.yml`. 
 - **Under a query it loads no more pages unless asked.** `shouldLoadMore` is off by default, since
   the name says the search stays on the device, and paging on would let a rare query on a long feed
   read all of it.
+- **A pull under a filter re-reads every loaded page,** whatever its `Reload`, since the rows it
+  shows come from all of them. Back at page 1, a held filter would show page 1's matches as all
+  there are. Cost: a request per loaded page, and the pull's own `Reload` waits for the query to
+  clear.
 - **Why keep `shouldLoadMore`:** a paged feed that can't search has no other way to every match.
   Filtering inside an `AsyncSearch` fetcher stops at the 1st page with no match, since the default
   end policy reads an empty page as the end. Getting past that takes `withHasMore` on both fetchers,
