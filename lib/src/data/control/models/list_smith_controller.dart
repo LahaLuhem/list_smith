@@ -27,8 +27,8 @@ class ListSmithController<T extends Object>() {
   /// Creates it.
   this;
 
-  /// Reloads exactly as a pull would, running the configured [Reload] ([ResetToFirstPage] when the list
-  /// has no pull). While a search's results show, it reloads those.
+  /// Reloads as a pull would: the configured [Reload] ([ResetToFirstPage] with no pull), or every
+  /// loaded page under a filter. While a search's results show, it reloads those.
   ///
   /// Completes with the exception its fetch threw, or null once its fresh data shows. Joins a refresh
   /// already running. During another reload or a 1st-page load, it runs once more after.

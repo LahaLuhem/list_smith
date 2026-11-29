@@ -48,6 +48,30 @@ void main() {
       check(find.text('item 1').evaluate()).length.equals(0);
     });
 
+    scenarioWidgets('the default reload re-reads page 1 alone', (tester) async {
+      final server = FakeServer(List.generate(60, (index) => index));
+      final scrollController = ScrollController();
+      addTearDown(scrollController.dispose);
+      await pumpListSmith(
+        tester,
+        ListSmith.async(
+          fetchPage: server.offsetLateFetcher,
+          itemIdGetter: (item) => item,
+          scroll: ListScrollConfig(controller: scrollController),
+          itemBuilder: (_, item, _) => SizedBox(height: 100, child: Text('item $item')),
+        ),
+      );
+      await drain(tester);
+      await tester.scrollUntilVisible(find.text('item 20'), 300, scrollable: listScrollableFinder);
+      scrollController.jumpTo(0);
+      await drain(tester);
+      check(server.attempts).deepEquals({0: 1, 1: 1}); // premise: 2 pages loaded
+
+      await pullToRefresh(tester, find.text('item 0'));
+
+      check(server.attempts).deepEquals({0: 2, 1: 1});
+    });
+
     scenarioOutlineWidgets<({Reload reload, List<int> serverItems, String shownText})>(
       'a pull keeps what shows under the spinning indicator until its page lands',
       examples: const {

@@ -648,7 +648,8 @@ matches joins, an edited one that stops matching leaves, and a pull's fresh line
   page index gets the whole order back for every page, so it never sees an empty one and keeps
   reading.
 - **It only filters what's loaded.** A query shows the matches among the rows loaded so far, then
-  the list's end, and paging picks up again once the query clears.
+  the list's end, and paging picks up again once the query clears. A pull or `refresh()` re-reads
+  every loaded page, so the matches stay. That's a request per page, whatever the pull's `reload`.
 - **`shouldLoadMore: true` keeps loading.** For a paged feed with no search endpoint: under a query
   the list keeps loading pages as the matches run out, and each page serves every later query. A
   rare query can read the whole feed. Filtering inside an `AsyncSearch` fetcher instead stops at the

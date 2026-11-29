@@ -156,6 +156,28 @@ void main() {
       check(_shownTexts()).deepEquals([_boltLines.first, renamedLine].map(_textOf));
     });
 
+    scenarioWidgets('a pull re-reads every loaded page, so the filter keeps its lines', (
+      tester,
+    ) async {
+      final api = _PagedApi();
+      await _pumpOrder(tester, api.fetchPage);
+      await drain(tester);
+      await tester.scrollUntilVisible(
+        find.text('line 21 part 21'),
+        300,
+        scrollable: listScrollableFinder,
+      );
+      // Lines 4 and 40, one a page.
+      await _pumpOrder(tester, api.fetchPage, query: 'part 4');
+      await settle(tester);
+      api.requestedPageIndexes.clear();
+
+      await pullToRefresh(tester, find.text('line 4 part 4'));
+
+      check(_shownTexts()).deepEquals(['line 4 part 4', 'line 40 part 40']);
+      check(api.requestedPageIndexes).deepEquals([0, 1]);
+    });
+
     scenarioWidgets('an edit lands where the order puts it among the lines shown', (tester) async {
       final controller = ListSmithController<_Line>();
       await _pumpOrder(
