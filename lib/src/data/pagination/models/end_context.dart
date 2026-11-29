@@ -30,7 +30,7 @@ final class const EndContext({
       pageItemCounts.length - 1 - pageItemCounts.lastIndexWhere((count) => count != 0);
 
   /// See [countTrailingEmptyPages].
-  @Deprecated('Call countTrailingEmptyPages() instead. It goes at the next major.')
+  @Deprecated('Call countTrailingEmptyPages() instead.')
   int get trailingEmptyRun => countTrailingEmptyPages();
 
   @override

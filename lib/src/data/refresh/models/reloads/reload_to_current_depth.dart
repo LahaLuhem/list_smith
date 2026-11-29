@@ -14,8 +14,7 @@ final class const ReloadToCurrentDepth({
   final int? concurrency = 1,
 
   /// Ignored.
-  @Deprecated('Does nothing now. Remove it, it goes at the next major.')
-  final ReloadOnError onError = .commitSucceeded,
+  @Deprecated('Does nothing now.') final ReloadOnError onError = .commitSucceeded,
 }) extends Reload {
   /// Creates it.
   this : assert(concurrency == null || concurrency > 0, 'concurrency must be positive or null.');

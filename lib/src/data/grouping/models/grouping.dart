@@ -48,7 +48,7 @@ sealed class const Grouping<T extends Object>() {
   static Grouping<T> by<T extends Object, K extends Object>({
     required GroupKeyOf<T, K> groupBy,
     required GroupHeaderBuilder<K> headerBuilder,
-    @Deprecated('Groups gather on their own now. Remove it, it goes at the next major.')
+    @Deprecated('Groups gather on their own now.')
     GroupOrderPolicy orderPolicy = const RepairHeadersPolicy(),
   }) => KeyedGrouping<T>._(
     groupOf: groupBy,

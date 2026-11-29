@@ -83,6 +83,36 @@ void main() {
       },
     );
 
+    scenarioWidgets('an AsyncSearch waits for typing to settle before it searches', (tester) async {
+      final searchedQueries = <String>[];
+      final search = AsyncSearch<int>(
+        fetchPage: SearchPageFetcher((request) async {
+          searchedQueries.add(request.query);
+
+          return const <int>[];
+        }),
+      );
+      Widget build(String query) => ListSmith.async(
+        fetchPage: PageFetcher(
+          (request) async => request.pageIndex == 0 ? const [1, 2, 3] : const <int>[],
+        ),
+        itemIdGetter: (item) => item,
+        search: search,
+        query: query,
+        itemBuilder: (_, item, _) => Text('item $item'),
+      );
+      await pumpListSmith(tester, build(''));
+      await drain(tester);
+
+      await pumpListSmith(tester, build('a'));
+      await tester.pump(Duration.zero);
+      await drain(tester);
+      check(searchedQueries).isEmpty;
+
+      await settle(tester, debounce: search.searchDebounce);
+      check(searchedQueries).first.equals('a');
+    });
+
     scenarioWidgets('a search that matches nothing shows the no-results surface', (tester) async {
       await _pumpAsyncSearch(
         tester,
@@ -308,9 +338,12 @@ Future<void> _pumpAsyncSearch(
   ListSmith.async(
     fetchPage: fetchPage,
     itemIdGetter: (item) => item,
-    search: AsyncSearch(fetchPage: searchFetchPage, cachePolicy: cachePolicy),
+    search: AsyncSearch(
+      fetchPage: searchFetchPage,
+      cachePolicy: cachePolicy,
+      minSearchLength: minSearchLength,
+    ),
     query: query,
-    minSearchLength: minSearchLength,
     searchDebounce: const Duration(milliseconds: 20),
     itemBuilder: (_, item, _) => Text('item $item'),
   ),

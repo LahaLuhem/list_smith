@@ -10,6 +10,14 @@ final class const AsyncSearch<T extends Object>({
 
   /// What happens to cached items when the list enters or leaves search. Defaults to [ReplaceCachePolicy].
   final SearchCachePolicy cachePolicy = const ReplaceCachePolicy(),
+
+  /// How long typing waits to settle before the query commits, so a keystroke isn't a request. A
+  /// [ListSmithController.search] call can pass its own.
+  final Duration searchDebounce = const Duration(milliseconds: 300),
+
+  /// Minimum trimmed query length before a search runs. Below it the query counts as empty. A
+  /// [ListSmithController.search] call can pass its own.
+  final int minSearchLength = 0,
 }) extends Search<T> {
   /// Creates it.
   this;
@@ -17,6 +25,8 @@ final class const AsyncSearch<T extends Object>({
   @override
   String toString() =>
       'AsyncSearch('
-      'cachePolicy: $cachePolicy'
+      'cachePolicy: $cachePolicy, '
+      'searchDebounce: $searchDebounce, '
+      'minSearchLength: $minSearchLength'
       ')';
 }

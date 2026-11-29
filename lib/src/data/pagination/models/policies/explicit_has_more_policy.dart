@@ -1,10 +1,10 @@
 part of '../pagination_end_policy.dart';
 
 /// Ends pagination once a `withSignal` fetcher's signal is `false`.
-@Deprecated('Return the flag from PageFetcher.withHasMore instead. It goes at the next major.')
+@Deprecated('Return the flag from PageFetcher.withHasMore instead.')
 final class const ExplicitHasMorePolicy() extends PaginationEndPolicy {
   /// Creates it.
-  @Deprecated('Return the flag from PageFetcher.withHasMore instead. It goes at the next major.')
+  @Deprecated('Return the flag from PageFetcher.withHasMore instead.')
   this;
 
   @override

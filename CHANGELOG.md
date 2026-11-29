@@ -15,7 +15,7 @@
 - \[#128\] `ListSmithController.search()` searches a query as if it were typed, through the fetcher you pass or the search's own, and `endSearch()` goes back to what `query` holds
 
 ### Deprecated
-- \[#128\] `EndContext.trailingEmptyRun`: call `countTrailingEmptyPages()` instead. It goes at the next major.
+- \[#128\] `EndContext.trailingEmptyRun`: call `countTrailingEmptyPages()` instead.
 
 ### Fixed
 - \[#128\] Taking `search` away mid-search lands on the feed at once, instead of on the next query change
@@ -39,7 +39,7 @@
 - \[#111\] `ListSmith.sync` shows a repeated id's 1st item and reports it in debug, instead of asserting
 
 ### Deprecated
-- \[#71\] `ExplicitHasMorePolicy`: return the flag from `PageFetcher.withHasMore` instead. It goes at the next major.
+- \[#71\] `ExplicitHasMorePolicy`: return the flag from `PageFetcher.withHasMore` instead.
 - \[#71\] `ReloadOnError` and `ReloadToCurrentDepth.onError` do nothing now. Remove them, they go at the next major.
 - \[#111\] `Grouping.by`'s `orderPolicy`, with `GroupOrderPolicy`, `RepairHeadersPolicy` and `FailOnUnorderedPolicy`: groups gather on their own now. Remove the argument, they go at the next major.
 

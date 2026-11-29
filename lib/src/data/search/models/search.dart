@@ -12,10 +12,10 @@ part 'searches/no_search.dart';
 
 /// Whether an async list is searchable, and how search behaves.
 ///
-/// [NoSearch] (the default) is a plain paginated list. [AsyncSearch] turns search on and carries the
-/// fetcher and cache policy together, so neither can be set on a list that doesn't search.
-/// [LocalSearch] filters the rows the list holds instead. [ListSmith.async] only: a `.sync` list is
-/// search by definition and takes its predicate directly.
+/// [NoSearch] (the default) is a plain paginated list. [AsyncSearch] fetches results for a query and
+/// [LocalSearch] filters the rows the list holds, each with its own settings, so none can be set on
+/// a list that doesn't search. [ListSmith.async] only: a `.sync` list is search by definition and takes
+/// its predicate directly.
 sealed class const Search<T extends Object>() {
   /// Const base constructor.
   this;

@@ -143,6 +143,43 @@ void main() {
       check(rebuildCallCount).equals(0);
       check(searchByCallCount).isGreaterThan(0);
     });
+
+    scenarioOutlineWidgets<({LocalSearch<_Line> search, bool isFilteredAtOnce})>(
+      'a query filters at once by default, or once its own searchDebounce passes',
+      examples: const {
+        'by default': (search: LocalSearch(searchBy: _nameContains), isFilteredAtOnce: true),
+        'its own': (
+          search: LocalSearch(searchBy: _nameContains, searchDebounce: Duration(milliseconds: 50)),
+          isFilteredAtOnce: false,
+        ),
+      },
+      outline: (tester, example) async {
+        final api = _OrderApi();
+        await _pumpOrder(tester, api.fetchPage, search: example.search);
+        await drain(tester);
+
+        await _pumpOrder(tester, api.fetchPage, query: 'b', search: example.search);
+        await tester.pump(Duration.zero);
+        await drain(tester);
+        check(_shownTexts())
+            .deepEquals((example.isFilteredAtOnce ? _boltLines : _seedLines).map(_textOf));
+
+        await settle(tester, debounce: example.search.searchDebounce);
+        check(_shownTexts()).deepEquals(_boltLines.map(_textOf));
+      },
+    );
+
+    scenarioWidgets('a query shorter than its minSearchLength shows every line', (tester) async {
+      await _pumpOrder(
+        tester,
+        _OrderApi().fetchPage,
+        query: 'bo',
+        search: const LocalSearch(searchBy: _nameContains, minSearchLength: 3),
+      );
+      await drain(tester);
+
+      check(_shownTexts()).deepEquals(_seedLines.map(_textOf));
+    });
   });
 
   feature('ListSmith.async local search changing kind', () {
@@ -264,7 +301,6 @@ Future<void> _pumpOrder(
     itemIdGetter: (line) => line.id,
     search: search ?? LocalSearch(searchBy: searchBy),
     query: query,
-    searchDebounce: const Duration(milliseconds: 20),
     order: order,
     controller: controller,
     noResultsBuilder: (_, query) => Text('no results for $query'),
