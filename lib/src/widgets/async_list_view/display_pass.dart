@@ -92,8 +92,7 @@ final class DisplayPass<T extends Object>({
 
     // No page yet isn't an empty list.
     final isEmpty = state.pages != null && display.shownIds.isEmpty;
-    final isMoreAvailable =
-        display.pagingState.hasNextPage && pager.nextPageIndex(state.pages) != null;
+    final isMoreAvailable = display.pagingState.hasNextPage;
     final shouldAdvance =
         // The user emptied it, not the server, so there's more to show.
         (isEmpty && state.flattenItems().isNotEmpty && isMoreAvailable) ||

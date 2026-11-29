@@ -105,11 +105,13 @@ final class Pager<T extends Object>({
       final (:items, :signal) = pageRead;
       _lastPageSignal = signal;
       final latestState = pagingStateNotifier.value;
+      final landedPages = [
+        ...?latestState.pages,
+        LoadedPage(items: items, readStamp: readStamp, previousSignal: previousSignal),
+      ];
       pagingStateNotifier.value = latestState.copyWith(
-        pages: [
-          ...?latestState.pages,
-          LoadedPage(items: items, readStamp: readStamp, previousSignal: previousSignal),
-        ],
+        pages: landedPages,
+        hasNextPage: hasMoreAfter(landedPages),
         isLoading: false,
       );
 
@@ -125,19 +127,14 @@ final class Pager<T extends Object>({
   }
 
   /// Marks the next page loading and returns its index. Null when none may load: disposed, one already
-  /// on its way, or past the end, which it marks.
+  /// on its way, or past the end.
   int? _reserveNextPage() {
     final state = pagingStateNotifier.value;
     if (_disposeTripwire.hasTripped || state.isLoading || !state.hasNextPage) return null;
 
-    final loadingState = state.loading();
-    pagingStateNotifier.value = loadingState;
-    final pageIndex = nextPageIndex(loadingState.pages);
-    if (pageIndex == null) {
-      pagingStateNotifier.value = loadingState.copyWith(hasNextPage: false, isLoading: false);
-    }
+    pagingStateNotifier.value = state.loading();
 
-    return pageIndex;
+    return state.pages?.length ?? 0;
   }
 
   /// Reads page [pageIndex], plus the rows that removals since [pages] were read shifted into the pages
@@ -332,10 +329,10 @@ final class Pager<T extends Object>({
         ),
       );
 
-  /// The index of the page after [pages], which is their count, or null once [AsyncSource.endPolicy]
-  /// reports the end.
-  int? nextPageIndex(List<LoadedPage<T>>? pages) {
-    if (pages == null || pages.isEmpty) return 0;
+  /// Whether pages follow [pages], by [AsyncSource.endPolicy] or the last page's signal. Asked as each
+  /// page lands and each reload commits, so the paging state knows its end without waiting for a row.
+  bool hasMoreAfter(List<LoadedPage<T>> pages) {
+    if (pages.isEmpty) return true;
 
     final source = sourceGetter();
     final endContext = EndContext(
@@ -345,9 +342,7 @@ final class Pager<T extends Object>({
       lastPageSignal: _lastPageSignal,
     );
 
-    return source.endPolicy.hasReachedEnd(endContext) || signalKind.endsList(_lastPageSignal)
-        ? null
-        : pages.length;
+    return !source.endPolicy.hasReachedEnd(endContext) && !signalKind.endsList(_lastPageSignal);
   }
 
   /// Restarts the stream: invalidates in-flight writes, clears the end signal so a signal policy can't
@@ -369,10 +364,7 @@ final class Pager<T extends Object>({
   void commit(List<LoadedPage<T>> pages, {Object? lastSignal}) {
     _generation++;
     _lastPageSignal = lastSignal;
-    pagingStateNotifier.value = PagingState(
-      pages: pages,
-      hasNextPage: nextPageIndex(pages) != null,
-    );
+    pagingStateNotifier.value = PagingState(pages: pages, hasNextPage: hasMoreAfter(pages));
   }
 
   /// Puts back a stream parked while searching: its [state], and the end [signal] it had.
