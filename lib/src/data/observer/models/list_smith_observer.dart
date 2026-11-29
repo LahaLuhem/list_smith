@@ -2,6 +2,7 @@
 // ignore_for_file: no-empty-block
 
 /// @docImport '/src/data/control/control.dart';
+/// @docImport '/src/data/search/search.dart';
 /// @docImport '/src/widgets/list_smith.dart';
 library;
 
@@ -56,7 +57,8 @@ abstract base class const ListSmithObserver() {
   /// not on the query a list starts with.
   void onQueryCommitted(String query) {}
 
-  /// The list crossed between normal and search mode. The edge only: [onQueryCommitted] fires on every
-  /// committed change, one search replacing another included.
+  /// The list went from its feed to a search's fetched results, or back. A [LocalSearch] only filters
+  /// the feed, so it never fires this. Every query change, one search swapping for another included,
+  /// goes to [onQueryCommitted].
   void onSearchModeChanged({required bool isSearchMode}) {}
 }

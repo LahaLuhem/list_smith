@@ -11,7 +11,7 @@ final class const AsyncSearch<T extends Object>({
   /// What happens to cached items when the list enters or leaves search. Defaults to [ReplaceCachePolicy].
   final SearchCachePolicy cachePolicy = const ReplaceCachePolicy(),
 
-  /// How long typing waits to settle before the query commits, so a keystroke isn't a request. A
+  /// How long typing waits to settle before the query takes effect, so a keystroke isn't a request. A
   /// [ListSmithController.search] call can pass its own.
   final Duration searchDebounce = const Duration(milliseconds: 300),
 

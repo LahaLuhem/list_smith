@@ -27,6 +27,7 @@
 - [Search](#search)
     * [In memory, with `ListSmith.sync`](#in-memory-with-listsmithsync)
     * [Paged, with `ListSmith.async`](#paged-with-listsmithasync)
+    * [Filtering what's loaded](#filtering-whats-loaded)
     * [You keep the search field](#you-keep-the-search-field)
     * [Searching from code](#searching-from-code)
 - [Grouping](#grouping)
@@ -97,10 +98,10 @@ be its own: `itemIdGetter: (item) => item`.
 
 Pick by where your data lives:
 
-| Constructor       | Best for                                | Handles                                                |
-|-------------------|-----------------------------------------|--------------------------------------------------------|
-| `ListSmith.async` | data fetched a page at a time (an API)  | pagination, pull-to-refresh, and optional async search |
-| `ListSmith.sync`  | a list you already hold in memory       | client-side search, nothing to paginate                |
+| Constructor       | Best for                               | Handles                                                               |
+|-------------------|----------------------------------------|-----------------------------------------------------------------------|
+| `ListSmith.async` | data fetched a page at a time (an API) | pagination, pull-to-refresh, and optional search, fetched or filtered |
+| `ListSmith.sync`  | a list you already hold in memory      | client-side search, nothing to paginate                               |
 
 Each takes only the parameters that make sense for it, so nothing you pass is quietly ignored.
 
@@ -338,8 +339,10 @@ await controller.reset();       // start over from page 1: logout, account switc
 | `search()`     | a [search](#searching-from-code) from page 0, after its debounce | `queryChanged` | cuts in                                            |
 | `endSearch()`  | what `query` holds, a kept feed without a fetch                  | `queryChanged` | cuts in                                            |
 
-While searching, `refresh()` reloads the search and `reset()` restarts it, query and fetcher kept. A
-feed kept by `KeepCachePolicy` catches up when you're back.
+While search results show, `refresh()` reloads them and `reset()` restarts them, query and fetcher
+kept. A feed kept by `KeepCachePolicy` catches up when you're back. A `LocalSearch` has no results
+of its own, so there both act on the feed, `search()` only filters, and the filter runs over what
+comes back.
 
 No indicator shows, since your button owns its progress through the futures. Each completes once its
 load is over. `refresh()` and `invalidate()` complete with the exception, or null, so your button
@@ -385,11 +388,13 @@ Both are sync, since the change is already true on your server. Where the item s
 - A new one goes on top, newest first. On a [grouped](#grouping) list it joins the start of its
   group, or the top if that group isn't loaded.
 - An item whose group changed moves to the start of its new group.
-- While searching, a new item waits for the feed, since only your server knows what matches.
-  Changes and removals show in the results too.
+- While an `AsyncSearch` shows results, a new item waits for the feed, since only your server knows
+  what matches. Changes and removals show in the results too. A `LocalSearch` matches edits like any
+  row, so a new item joins if it matches and a changed one leaves once it stops.
 
 An edit lasts until the pages it covers are read again. Removals never end the list early: the end
-policy counts what the server sent, and removing every row on screen loads the next page.
+policy counts what the server sent, and removing every row on screen loads the next page, unless a
+`LocalSearch` without `shouldLoadMore` has a query in.
 
 Rows follow their item, so a row keeps its state, like an open tile or a half-done swipe, while
 rows above it come and go. The row being read holds still whatever changes above it, and at the
@@ -437,7 +442,8 @@ ListSmith.async(
 - Match your server's sort exactly, ties included. In debug, a page out of that order is reported.
 - A row sorting after every loaded one waits for its page. Once the data has ended it shows last,
   but never past a `FixedPageCountPolicy` cap.
-- Search results keep the order they came in.
+- An `AsyncSearch`'s results keep the order they came in. A `LocalSearch` keeps the feed's, so an
+  edit lands in its place among the matches too.
 - A moved row jumps to its place, keeping its state.
 
 ### Before your server answers
@@ -568,9 +574,16 @@ No search needed at all? A plain `ListView.builder` will do.
 
 ### Paged, with `ListSmith.async`
 
-Pass `search: AsyncSearch(...)` and the list grows a 2nd mode: an empty query shows the feed, any
-other shows paged *search results*, and clearing it goes back. Pagination and pull-to-refresh work
-in both:
+Pass a `search`, picked by who does the matching and what it asks your server for:
+
+| Search                              | Matches with                              | Asks your server for                   | Reach for it when                                                   |
+|-------------------------------------|-------------------------------------------|----------------------------------------|---------------------------------------------------------------------|
+| `AsyncSearch`                       | your server, a page of results at a time  | the query's results                    | your server can search                                              |
+| `LocalSearch`                       | a predicate, over the rows the list holds | nothing while a query is in            | you filter what's loaded, or your endpoint sends everything at once |
+| `LocalSearch(shouldLoadMore: true)` | the same                                  | the feed's next pages, never the query | your feed is paged and can't search, and you want every match       |
+
+With an `AsyncSearch` the list grows a 2nd mode: an empty query shows the feed, any other shows
+paged *search results*, and clearing it goes back. Pagination and pull-to-refresh work in both:
 
 ```dart
 ListSmith.async(
@@ -608,6 +621,41 @@ Dropping `search` mid-search lands like clearing the query. For a fresh feed ins
 
 </details>
 
+### Filtering what's loaded
+
+A `LocalSearch` filters the rows the list already holds, on the device, so the query never reaches
+your server. Say an order's lines come back from one call, thousands of them, with no paging and no
+search:
+
+```dart
+ListSmith<OrderLine>.async(
+  // One call sends every line, so it says nothing comes after.
+  fetchPage: PageFetcher.withHasMore((_) async => (await api.orderLines(orderId), hasMore: false)),
+  itemIdGetter: (line) => line.id,
+  search: LocalSearch(
+    searchBy: SyncSearchPredicates.fields([(line) => line.name, (line) => line.sku]),
+  ),
+  query: searchQuery,
+  itemBuilder: (context, line, index) => OrderLineTile(line),
+)
+```
+
+It's the predicate `.sync` takes, ready-made ones included, but the list still does the reading, so
+pull-to-refresh, the controller and edits all work. The filter runs on what shows: a new line that
+matches joins, an edited one that stops matching leaves, and a pull's fresh lines are matched too.
+
+- **End the read with `hasMore: false`.** A plain `PageFetcher` over an endpoint that ignores the
+  page index gets the whole order back for every page, so it never sees an empty one and keeps
+  reading.
+- **It only filters what's loaded.** A query shows the matches among the rows loaded so far, then
+  the list's end, and paging picks up again once the query clears.
+- **`shouldLoadMore: true` keeps loading.** For a paged feed with no search endpoint: under a query
+  the list keeps loading pages as the matches run out, and each page serves every later query. A
+  rare query can read the whole feed. Filtering inside an `AsyncSearch` fetcher instead stops at the
+  1st page with no match ([why](APPENDIX.md#local-search)).
+- **Switching kinds keeps the query.** Swap a `LocalSearch` for an `AsyncSearch`, or back, and what
+  the field holds runs again under the new one.
+
 ### You keep the search field
 
 list_smith renders no text field. Keep your own, hold the query in state, and pass it as `query`:
@@ -629,9 +677,15 @@ Widget build(BuildContext context) => Column(
 A `ValueNotifier` with a `ValueListenableBuilder` works too, and the field can sit anywhere.
 Clearing is `_query = ''`, and the list goes back to the feed on its own.
 
-**`searchDebounce`** waits for typing to settle, with no wait on `.sync`, where filtering is
-instant. **`minSearchLength`** ignores anything shorter. The query is trimmed first, so a field of
-spaces counts as empty.
+**`searchDebounce`** waits for typing to settle. An `AsyncSearch` waits by default, so a keystroke
+isn't a request, and a `LocalSearch` or `.sync` doesn't, since filtering is instant.
+**`minSearchLength`** ignores anything shorter. On `.async` both go on the search:
+
+```dart
+search: AsyncSearch(fetchPage: mySearchFetcher, searchDebounce: const Duration(milliseconds: 500)),
+```
+
+The query is trimmed first, so a field of spaces counts as empty.
 
 ### Searching from code
 
@@ -648,12 +702,13 @@ await controller.endSearch();
 
 - **The route comes with the call.** The fetcher you pass serves every page of that search, reloads
   included. Without one, the search's own does.
-- **The list's `searchDebounce` and `minSearchLength` apply,** unless the call passes its own.
+- **The search's `searchDebounce` and `minSearchLength` apply,** unless the call passes its own.
 - **A repeat runs again,** so scanning a code whose lookup failed retries it.
 - **Typing takes over.** A field showing the call's query changes nothing, and other text goes
   through the search's own fetcher.
 
-`search()` needs an `AsyncSearch`, as typing does.
+`search()` needs a search, as typing does. On a `LocalSearch` it filters, so it takes no
+`fetchPage`.
 
 ## Grouping
 
@@ -774,7 +829,8 @@ ListSmith.async(
 
 Override only what you need, and the rest cost nothing: `onPageLoaded`, `onError`, `onReload`,
 `onQueryCommitted`, `onSearchModeChanged`. `onReload` carries the trigger its pages will report,
-before the 1st is asked for. In a hurry? `LoggingListSmithObserver()` sends every event to
+before the 1st is asked for. Search mode means a search's fetched results, so a `LocalSearch`
+filter fires only `onQueryCommitted`. In a hurry? `LoggingListSmithObserver()` sends every event to
 `dart:developer`, so it shows in DevTools and stays `avoid_print`-clean. Callbacks run
 synchronously while a page loads, so keep them light ([cost](#performance)).
 
