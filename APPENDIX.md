@@ -44,6 +44,7 @@ Why list_smith is built the way it is, where the code and the rules don't say. H
 - [A new search starts at the top](#search-starts-at-top)
 - [Code starts the one search, as typing does](#search-from-code)
 - [A local search filters what shows, last](#local-search)
+- [A whole feed answers its own queries](#whole-feed-search)
 
 <!-- TOC end -->
 
@@ -135,7 +136,7 @@ checkout without symlinks gets a file holding the path, where the fallback is ha
 ## Async search: one paging state, 2 views
 
 - **Decision:** async search shares the one paging state. The fetch reads the committed search: an
-  empty query, or any under a [`LocalSearch`](#local-search), runs `fetchPage`, anything else the
+  empty query, or any a [filter](#local-search) answers, runs `fetchPage`, anything else the
   `AsyncSearch` fetcher, or the one a [`search()`](#search-from-code) call passed. Search mode needs
   both.
 - **Each commit records what its search made of the query,** and search mode is read off the
@@ -454,8 +455,8 @@ Every Dependabot PR, majors included, auto-merges through dartender's `ci.yml`. 
   The edit store moves its own counter, which the display memo keys on.
 - **New items join the start of their group, else the top,** unless an order places them
   ([#sorted-placement](#sorted-placement)), and a new grouping places them again. They stay out of
-  an `AsyncSearch`'s results, since only the server knows what matches, and a `LocalSearch` matches
-  them like any row ([#local-search](#local-search)).
+  an `AsyncSearch`'s results, since only the server knows what matches, and a filter matches them
+  like any row ([#local-search](#local-search)).
 - **Edits that empty the screen load the next page,** whatever `EmptyPageBehaviour` says, which is
   about the server, unless a [local search](#local-search) holds paging.
 - **A removal under an `EditTransition` is booked when its exit ends**
@@ -705,8 +706,29 @@ Every Dependabot PR, majors included, auto-merges through dartender's `ci.yml`. 
 - **The debounce and min length live on the search,** so a list that doesn't search can't take
   them, and each kind picks its own wait: an `AsyncSearch` waits, a filter doesn't. The deprecated
   flat pair on `ListSmith.async` still wins when set.
-- **The next step up** is a route switch on `AsyncSearch`: the server until the feed's end, the held
-  rows after, built on this filter ([#145](https://github.com/LahaLuhem/list_smith/issues/145)).
+- **An `AsyncSearch` reuses this filter** once its whole feed is in
+  ([whole-feed-search](#whole-feed-search)).
+
+---
+
+<a id="whole-feed-search"></a>
+## A whole feed answers its own queries
+
+- **Decision:** under `AsyncSearch(wholeFeedBehaviour: FilterLoaded(searchBy:))`, a query on a whole
+  feed, ended where the data does and not at a page cap, runs the [local filter](#local-search)
+  instead of fetching. `FetchResults`, the default, fetches as before.
+- **Decided per commit,** off the feed a filter would show: the one showing, or the one
+  `KeepCachePolicy` parked. No latch of its own, since one on the list would outlive a pull or
+  `reset()` and filter a cut feed.
+- **The end is decided as a page lands,** as a reload's commit already did, so a list holding every
+  row knows it without a near-end row's build.
+- **The filter pages on,** so a feed that stops being whole fills in before its end shows.
+- **A call's own `fetchPage` always fetches,** since it names a route the predicate can't stand in
+  for, like a lookup on its own endpoint.
+- **A new `wholeFeedBehaviour` applies at the next commit,** so the kind-change check leaves
+  wholeness out.
+- **Costs:** the same query gets the server's matching or the predicate's, by how much is loaded,
+  and a long feed only gets whole after a scroll to its end.
 
 ---
 

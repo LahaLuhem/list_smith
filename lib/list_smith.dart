@@ -33,5 +33,6 @@ export 'src/data/search/models/search_cache_policy.dart';
 export 'src/data/search/models/search_page_fetcher.dart';
 export 'src/data/search/models/search_page_request.dart';
 export 'src/data/search/models/sync_search_predicates.dart';
+export 'src/data/search/models/whole_feed_behaviour.dart';
 export 'src/data/search/typedefs/sync_search_predicate.dart';
 export 'src/widgets/list_smith.dart';

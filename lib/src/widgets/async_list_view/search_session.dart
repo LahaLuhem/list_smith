@@ -45,6 +45,7 @@ final class SearchSession<T extends Object>({
     CommittedSearch(
       QueryDebouncer.searchQueryOf(fieldQueryGetter(), minSearchLength: minSearchLengthGetter()),
       search: sourceGetter().search,
+      isFeedWhole: false, // nothing's loaded yet
     ),
   );
 
@@ -145,7 +146,14 @@ final class SearchSession<T extends Object>({
     final source = sourceGetter();
     final observer = observerGetter();
     final wasSearching = committedSearchNotifier.value.displayKind.isResults;
-    final committedSearch = CommittedSearch(query, search: source.search, fetchPage: fetchPage);
+    // The feed a filter would show: parked while results show, and gone under ReplaceCachePolicy.
+    final feedState = wasSearching ? _normalSnapshot?.state : pager.pagingStateNotifier.value;
+    final committedSearch = CommittedSearch(
+      query,
+      search: source.search,
+      fetchPage: fetchPage,
+      isFeedWhole: feedState != null && pager.isWhole(feedState),
+    );
     final isSearching = committedSearch.displayKind.isResults;
 
     committedSearchNotifier.value = committedSearch;
@@ -234,11 +242,17 @@ final class CommittedSearch<T extends Object>(
   /// The search it was committed under, which serves it until a kind change lands.
   required final Search<T> search,
 
+  /// Whether the list held its whole feed at the commit.
+  required bool isFeedWhole,
+
   /// Where its pages come from, null for the search's own.
   final SearchPageFetcher<T>? fetchPage,
 }) {
-  /// What [search] made of [query].
-  late final displayKind = search.displayKindFor(query);
+  /// What [search] made of [query]. A fetcher passed with it names the route, so it fetches.
+  final DisplayKind displayKind = search.displayKindFor(
+    query,
+    isFeedWhole: fetchPage == null && isFeedWhole,
+  );
 
   /// Creates it.
   this;

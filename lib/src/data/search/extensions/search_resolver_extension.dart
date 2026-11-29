@@ -4,6 +4,7 @@ import '../enums/cache_action.dart';
 import '../enums/display_kind.dart';
 import '../models/search.dart';
 import '../models/search_page_fetcher.dart';
+import '../models/whole_feed_behaviour.dart';
 import '../typedefs/sync_search_predicate.dart';
 import 'search_cache_policy_resolver_extension.dart';
 
@@ -21,8 +22,10 @@ extension SearchResolverExtension<T extends Object> on Search<T> {
         LocalSearch() || NoSearch() => .restoreNormal,
       };
 
-  /// What this search makes of a committed [query].
-  DisplayKind displayKindFor(String query) => switch (this) {
+  /// What this search makes of a committed [query], given whether the list holds its whole feed.
+  DisplayKind displayKindFor(String query, {required bool isFeedWhole}) => switch (this) {
+    AsyncSearch(wholeFeedBehaviour: FilterLoaded()) when query.isNotEmpty && isFeedWhole =>
+      .filtered,
     AsyncSearch() when query.isNotEmpty => .results,
     LocalSearch() when query.isNotEmpty => .filtered,
     AsyncSearch() || LocalSearch() || NoSearch() => .feed,
@@ -52,6 +55,11 @@ extension SearchResolverExtension<T extends Object> on Search<T> {
     LocalSearch<T>(:final searchBy, :final shouldLoadMore) => (
       predicate: searchBy,
       holdsPaging: !shouldLoadMore,
+    ),
+    // Pages on, so a feed that stops being whole fills in again before its end shows.
+    AsyncSearch<T>(wholeFeedBehaviour: FilterLoaded<T>(:final searchBy)) => (
+      predicate: searchBy,
+      holdsPaging: false,
     ),
     AsyncSearch() || NoSearch() => null,
   };

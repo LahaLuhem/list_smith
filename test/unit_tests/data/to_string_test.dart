@@ -142,11 +142,13 @@ final _samplesByClassName = <String, _Sample>{
       cachePolicy: const KeepCachePolicy(),
       searchDebounce: const Duration(milliseconds: 150),
       minSearchLength: 2,
+      wholeFeedBehaviour: FilterLoaded(searchBy: (_, _) => true),
     ),
     (search) => {
       'cachePolicy': search.cachePolicy,
       'searchDebounce': search.searchDebounce,
       'minSearchLength': search.minSearchLength,
+      'wholeFeedBehaviour': search.wholeFeedBehaviour,
     },
   ),
   'AsyncSource': _sample(
@@ -209,6 +211,8 @@ final _samplesByClassName = <String, _Sample>{
   ),
   'ExplicitHasMorePolicy': _fieldless(const ExplicitHasMorePolicy()),
   'FailOnUnorderedPolicy': _fieldless(const FailOnUnorderedPolicy()),
+  'FetchResults': _fieldless(const FetchResults()),
+  'FilterLoaded': _fieldless(FilterLoaded<int>(searchBy: (_, _) => true)),
   'FixedPageCountPolicy': _sample(
     const FixedPageCountPolicy(pageCount: 4),
     (policy) => {'pageCount': policy.pageCount},
