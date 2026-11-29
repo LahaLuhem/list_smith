@@ -252,6 +252,24 @@ void main() {
       check(find.text('Item 1').evaluate()).length.equals(1);
     });
 
+    scenarioWidgets('async search filtering what is loaded looks a code up among the loaded rows', (
+      tester,
+    ) async {
+      await openDemo(tester, 'Async search', surfaceSize: tallSurfaceSize);
+      await drain(tester, frames: 8, step: const Duration(milliseconds: 300));
+
+      await tester.tap(knobSwitchFinder("Filter what's loaded"));
+      await tester.pump();
+      await tester.tap(find.text('Look up 13 from code'));
+      // The filter reads on to the feed's end, so let it get there.
+      await drain(tester, frames: 20, step: const Duration(milliseconds: 300));
+
+      check(find.text('Item 13').evaluate()).length.equals(1);
+      check(find.text('Item 1').evaluate()).isEmpty;
+      // A filter never enters search mode, which anything fetching would.
+      check(find.textContaining('entered search').evaluate()).isEmpty;
+    });
+
     scenarioWidgets('sync search groups its list into labelled sections on a switch', (
       tester,
     ) async {
