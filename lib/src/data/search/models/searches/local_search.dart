@@ -2,6 +2,9 @@ part of '../search.dart';
 
 /// Search over the rows the list holds: the committed query filters them with [searchBy] and fetches
 /// nothing, so drafts and edits are matched as they show.
+///
+/// While nothing loaded matches, the list keeps loading pages, so a rare query on a long feed can read
+/// all of it. A feed like that wants [AsyncSearch].
 final class const LocalSearch<T extends Object>({
   /// Whether a row matches the committed query.
   required final SyncSearchPredicate<T> searchBy,

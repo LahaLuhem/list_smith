@@ -1,4 +1,5 @@
 /// @docImport '/src/widgets/list_smith.dart';
+/// @docImport 'search.dart';
 library;
 
 import '../typedefs/sync_search_predicate.dart';
@@ -7,7 +8,8 @@ import '../typedefs/sync_search_predicate.dart';
 ///
 /// [fields] (contains), [prefix] (starts with), [exact] (equals), [allTerms] (every word has to hit
 /// some field), plus [any] and [every] to combine them. All case-insensitive, all skipping `null` fields,
-/// all needing at least 1 extractor. Anything past these is a hand-written [ListSmith.sync] `searchBy`.
+/// all needing at least 1 extractor. Anything past these is a hand-written `searchBy`, on
+/// [ListSmith.sync] or a [LocalSearch].
 ///
 /// Pin the item type on the list, `ListSmith<City>.sync(...)`. Inline, the list's element type and a
 /// builder's type parameter resolve together and the extractor closures come out nullable. Naming it

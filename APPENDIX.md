@@ -43,6 +43,7 @@ Why list_smith is built the way it is, where the code and the rules don't say. H
 - [The row the user is reading holds still](#keep-position)
 - [A new search starts at the top](#search-starts-at-top)
 - [Code starts the one search, as typing does](#search-from-code)
+- [A local search filters what shows, last](#local-search)
 
 <!-- TOC end -->
 
@@ -116,9 +117,9 @@ checkout without symlinks gets a file holding the path, where the fallback is ha
 <a id="sync-search-shape"></a>
 ## Sync search: flat input, a pure resolver
 
-- **Decision:** `.sync` takes `query`, `minSearchLength` and `searchDebounce` flat. `query` changes
-  nearly every build, and the debounce default differs by path (zero on sync), which a shared holder
-  couldn't say.
+- **Decision:** `.sync` takes `query`, `minSearchLength` and `searchDebounce` flat, beside
+  `searchBy`, since a `.sync` list always searches. `query` changes nearly every build. On `.async`
+  the pair lives on the search, which picks its own default ([#local-search](#local-search)).
 - **A pure resolver:** `resolveSyncSearch(...)` filters without a widget and returns
   `(visibleItems, isSearching)`. Trim and min length come first, in the `QueryDebouncer` both lists
   share, so the committed query is the one that searches.
@@ -134,8 +135,9 @@ checkout without symlinks gets a file holding the path, where the fallback is ha
 ## Async search: one paging state, 2 views
 
 - **Decision:** async search shares the one paging state. The fetch reads the committed search: an
-  empty query runs `fetchPage`, anything else the `AsyncSearch` fetcher, or the one a
-  [`search()`](#search-from-code) call passed. Search mode needs both.
+  empty query, or any under a [`LocalSearch`](#local-search), runs `fetchPage`, anything else the
+  `AsyncSearch` fetcher, or the one a [`search()`](#search-from-code) call passed. Search mode needs
+  both.
 - **Each commit records what its search made of the query,** and search mode is read off the
   commit, never the live `search:`, which can change kind between commits. A new kind lands the
   field's query again, as one commit, and until it does the commit's own search serves its pages.
@@ -148,8 +150,8 @@ checkout without symlinks gets a file holding the path, where the fallback is ha
   reach the parked feed, so the snapshot books it (`.refresh` outranks `.invalidated`) and the
   restore pays it with a `ReloadToCurrentDepth` reporting that trigger. A snapshot taken under a
   live feed run is born owing, since the reset strands that run. `reset()` drops the snapshot.
-- **No nullable fetcher.** The search's resolver pattern-matches `AsyncSearch` to reach it. A query
-  without one asserts in debug and pages normally in release.
+- **No nullable fetcher.** `AsyncSearch` requires one, and the search's resolver pattern-matches it.
+  A query on `NoSearch` asserts in debug and pages normally in release.
 - **A shared `QueryDebouncer`** owns the timer, trim, skip-unchanged and a commit from code on its
   way, but not the committed query: each list keeps its own and passes it in. A list seeds its 1st
   query synchronously, and a zero-debounce change commits on the next tick, so no `setState` lands
@@ -452,9 +454,10 @@ Every Dependabot PR, majors included, auto-merges through dartender's `ci.yml`. 
   The edit store moves its own counter, which the display memo keys on.
 - **New items join the start of their group, else the top,** unless an order places them
   ([#sorted-placement](#sorted-placement)), and a new grouping places them again. They stay out of
-  search results, since only the server knows what matches.
+  an `AsyncSearch`'s results, since only the server knows what matches, and a `LocalSearch` matches
+  them like any row ([#local-search](#local-search)).
 - **Edits that empty the screen load the next page,** whatever `EmptyPageBehaviour` says, which is
-  about the server.
+  about the server, unless a [local search](#local-search) holds paging.
 - **A removal under an `EditTransition` is booked when its exit ends**
   ([#edit-transitions](#edit-transitions)), so a page read during the exit counts as before it.
 
@@ -611,7 +614,8 @@ Every Dependabot PR, majors included, auto-merges through dartender's `ci.yml`. 
 - **A row sorting after every loaded one waits for its page** while more may follow.
   `PaginationEndPolicy.stopsAtDataEnd` says whether a reported end is the data's, so a cap doesn't
   show rows past it.
-- **The feed only.** Search results come by relevance.
+- **The feed only.** An `AsyncSearch`'s results come by relevance. A `LocalSearch` filters the feed,
+  so its matches keep the feed's order.
 - **Each page read is checked in debug** to be strictly in order, ties included, and reported rather
   than thrown. Not across pages, where another writer's edit between reads would trip it.
 - **Groups gather after placement,** so the order needn't sort by group.
@@ -670,6 +674,35 @@ Every Dependabot PR, majors included, auto-merges through dartender's `ci.yml`. 
 - **`endSearch()` lands on what `query` holds,** like clearing, so a kept feed comes back without a
   fetch.
 - **A passed fetcher's signal is asserted at the call,** since it never meets the constructor.
+
+---
+
+<a id="local-search"></a>
+## A local search filters what shows, last
+
+- **Decision:** `LocalSearch(searchBy:)` filters the rows the list holds, as the last step of the
+  display pass, over the rows with edits applied. The pages keep what the server sent, so drafts
+  match, an edit is matched again, a new item joins, and the order holds.
+- **Why not an `AsyncSearch` over the app's own copy:** that copy has to follow every edit, the 2nd
+  state the [one paging state](#async-two-view-search) exists to avoid.
+- **Search mode means fetched results.** A filter fires `onQueryCommitted` alone, and its pages
+  report `isSearchMode: false`, or 2 parameters named `isSearchMode` would answer different
+  questions.
+- **Under a query it loads no more pages unless asked.** `shouldLoadMore` is off by default, since
+  the name says the search stays on the device, and paging on would let a rare query on a long feed
+  read all of it.
+- **Why keep `shouldLoadMore`:** a paged feed that can't search has no other way to every match.
+  Filtering inside an `AsyncSearch` fetcher stops at the 1st page with no match, since the default
+  end policy reads an empty page as the end. Getting past that takes `withHasMore` on both fetchers,
+  `StopOnNullSignalPolicy` and `AdvanceToFirstNonEmpty`, and then each query reads the feed again
+  and new rows stay out. Here each page loads once for every query.
+- **A new `searchBy` or `shouldLoadMore` takes effect at the next commit or data change,** as
+  `.sync`'s `searchBy` does, so an inline closure costs nothing.
+- **The debounce and min length live on the search,** so a list that doesn't search can't take
+  them, and each kind picks its own wait: an `AsyncSearch` waits, a filter doesn't. The deprecated
+  flat pair on `ListSmith.async` still wins when set.
+- **The next step up** is a route switch on `AsyncSearch`: the server until the feed's end, the held
+  rows after, built on this filter ([#145](https://github.com/LahaLuhem/list_smith/issues/145)).
 
 ---
 
