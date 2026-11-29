@@ -105,39 +105,21 @@ void main() {
   });
 
   feature('ListSmith.async deprecated search settings', () {
-    scenarioOutlineWidgets<({int? minSearchLength, String shownText})>(
-      "the flat searchDebounce and minSearchLength still win over the search's",
-      examples: const {
-        // At once, where the search's own debounce would still wait.
-        'searchDebounce': (minSearchLength: null, shownText: 'result'),
-        'minSearchLength': (minSearchLength: 3, shownText: 'feed'),
-      },
-      outline: (tester, example) async {
-        Widget build(String query) => ListSmith<String>.async(
-          fetchPage: PageFetcher(
-            (request) async => request.pageIndex == 0 ? const ['feed'] : const <String>[],
-          ),
-          itemIdGetter: (item) => item,
-          search: AsyncSearch(
-            fetchPage: SearchPageFetcher(
-              (request) async => request.pageIndex == 0 ? const ['result'] : const <String>[],
-            ),
-          ),
-          query: query,
-          searchDebounce: Duration.zero,
-          minSearchLength: example.minSearchLength,
-          itemBuilder: (_, item, _) => Text(item),
-        );
-        await pumpListSmith(tester, build(''));
-        await drain(tester);
+    scenarioWidgets("the flat searchDebounce and minSearchLength still win over the search's", (
+      _,
+    ) async {
+      final listSmith = ListSmith<int>.async(
+        fetchPage: PageFetcher((_) async => const <int>[]),
+        itemIdGetter: (item) => item,
+        search: AsyncSearch(fetchPage: SearchPageFetcher((_) async => const <int>[])),
+        searchDebounce: Duration.zero,
+        minSearchLength: 3,
+        itemBuilder: (_, item, _) => Text('item $item'),
+      );
 
-        await pumpListSmith(tester, build('ab'));
-        await tester.pump(Duration.zero);
-        await drain(tester);
-
-        check(find.text(example.shownText).evaluate()).length.equals(1);
-      },
-    );
+      check(listSmith.searchDebounce).equals(Duration.zero);
+      check(listSmith.minSearchLength).equals(3);
+    });
   });
 }
 

@@ -17,12 +17,12 @@ void main() {
   final toStringFeature = BddFeature('Value type toString');
 
   Bdd(toStringFeature)
-      .scenario('each value type shows every field by name, with its value')
+      .scenario('each value type names its class, then every field by name, with its value')
       .given(
-        'a value of each class with fields to show, under lib/src/data or with its own toString',
+        'a value of each class with its own toString, or with fields to show under lib/src/data',
       )
       .when('each value is turned into a string')
-      .then('each of those fields reads as name: value')
+      .then('it opens with its class name, and each of those fields reads as name: value')
       .run((_) {
         final fieldNamesToShowByClassName = Map.fromEntries(
           Directory('lib/src')
@@ -35,20 +35,25 @@ void main() {
                 return parseString(
                   content: file.readAsStringSync(),
                   featureSet: .latestLanguageVersion(),
-                ).unit.declarations.whereType<ClassDeclaration>().where(
-                  (declaration) =>
-                      isUnderData ||
-                      declaration.body.members.whereType<MethodDeclaration>().any(
-                        (member) => member.name.lexeme == 'toString',
-                      ),
+                ).unit.declarations.whereType<ClassDeclaration>().map(
+                  (declaration) => (
+                    declaration: declaration,
+                    isUnderData: isUnderData,
+                    hasOwnToString: declaration.body.members.whereType<MethodDeclaration>().any(
+                      (member) => member.name.lexeme == 'toString',
+                    ),
+                  ),
                 );
               })
-              .where((declaration) {
-                final className = declaration.namePart.typeName.lexeme;
+              .where((candidate) {
+                final className = candidate.declaration.namePart.typeName.lexeme;
 
-                return !className.startsWith('_') && !_opaqueTypeNames.contains(className);
+                return (candidate.isUnderData || candidate.hasOwnToString) &&
+                    !className.startsWith('_') &&
+                    !_opaqueTypeNames.contains(className);
               })
-              .map((declaration) {
+              .map((candidate) {
+                final declaration = candidate.declaration;
                 final namePart = declaration.namePart;
                 final parameterNames = namePart is PrimaryConstructorDeclaration
                     ? namePart.formalParameters.parameters
@@ -70,21 +75,33 @@ void main() {
                     .expand((member) => member.fields.variables)
                     .map((variable) => variable.name.lexeme);
 
-                return MapEntry(
-                  namePart.typeName.lexeme,
-                  parameterNames
+                return (
+                  className: namePart.typeName.lexeme,
+                  fieldNames: parameterNames
                       .followedBy(bodyFieldNames)
                       .where((name) => !name.startsWith('_'))
                       .toSet(),
+                  hasOwnToString: candidate.hasOwnToString,
                 );
               })
-              .where((entry) => entry.value.isNotEmpty),
+              .where((shape) => shape.hasOwnToString || shape.fieldNames.isNotEmpty)
+              .map((shape) => MapEntry(shape.className, shape.fieldNames)),
         );
         check(
           _samplesByClassName.map(
             (name, sample) => MapEntry(name, sample.shownValuesByField.keys.toSet()),
           ),
         ).deepEquals(fieldNamesToShowByClassName);
+
+        check(
+          _samplesByClassName.entries
+              .where(
+                (entry) => !'${entry.value.value}'.startsWith(
+                  '${_publicNameByClassName[entry.key] ?? entry.key}(',
+                ),
+              )
+              .map((entry) => entry.key),
+        ).isEmpty;
 
         final hiddenFieldNamesByClassName = Map.fromEntries(
           _samplesByClassName
@@ -190,6 +207,8 @@ final _samplesByClassName = <String, _Sample>{
       'lastPageSignal': context.lastPageSignal,
     },
   ),
+  'ExplicitHasMorePolicy': _fieldless(const ExplicitHasMorePolicy()),
+  'FailOnUnorderedPolicy': _fieldless(const FailOnUnorderedPolicy()),
   'FixedPageCountPolicy': _sample(
     const FixedPageCountPolicy(pageCount: 4),
     (policy) => {'pageCount': policy.pageCount},
@@ -205,6 +224,7 @@ final _samplesByClassName = <String, _Sample>{
     const ItemEdit<int>(item: 7, stamp: 3),
     (edit) => {'item': edit.item, 'stamp': edit.stamp},
   ),
+  'KeepCachePolicy': _fieldless(const KeepCachePolicy()),
   'KeyedGrouping': _sample(
     Grouping.by<int, int>(
       groupBy: (item) => item ~/ 10,
@@ -252,6 +272,10 @@ final _samplesByClassName = <String, _Sample>{
       'minSearchLength': search.minSearchLength,
     },
   ),
+  'NoEditTransition': _fieldless(const NoEditTransition()),
+  'NoGrouping': _fieldless(const NoGrouping<int>()),
+  'NoRefresh': _fieldless(const NoRefresh()),
+  'NoSearch': _fieldless(const NoSearch()),
   'PageRequest': _sample(
     const PageRequest(pageIndex: 2, pageSize: 17, trigger: .nextPage, previousSignal: 'cursor-34'),
     (request) => {
@@ -296,6 +320,9 @@ final _samplesByClassName = <String, _Sample>{
     const ReloadToCurrentDepth(concurrency: 3),
     (reload) => {'concurrency': reload.concurrency},
   ),
+  'RepairHeadersPolicy': _fieldless(const RepairHeadersPolicy()),
+  'ReplaceCachePolicy': _fieldless(const ReplaceCachePolicy()),
+  'ResetToFirstPage': _fieldless(const ResetToFirstPage()),
   'SearchPageRequest': _sample(
     const SearchPageRequest(
       query: 'tea',
@@ -312,20 +339,29 @@ final _samplesByClassName = <String, _Sample>{
       'previousSignal': request.previousSignal,
     },
   ),
+  'ShowEmptySurface': _fieldless(const ShowEmptySurface()),
+  'SortedBy': _fieldless(SortedBy<int>((a, b) => a.compareTo(b))),
   'StopOnEmptyPagesPolicy': _sample(
     const StopOnEmptyPagesPolicy(emptyRunBeforeEnd: 3),
     (policy) => {'emptyRunBeforeEnd': policy.emptyRunBeforeEnd},
   ),
+  'StopOnNullSignalPolicy': _fieldless(const StopOnNullSignalPolicy()),
   'SyncSource': _sample(
     SyncSource<int>(items: const [1, 2, 3], searchBy: (_, _) => true, shouldKeepPosition: true),
     (source) => {'items': source.items.length, 'shouldKeepPosition': source.shouldKeepPosition},
   ),
+  'UnknownOrder': _fieldless(const UnknownOrder<int>()),
 };
 
 _Sample _sample<T extends Object>(
   T value,
   Map<String, Object?> Function(T value) shownValuesGetter,
 ) => (value: value, shownValuesByField: shownValuesGetter(value));
+
+_Sample _fieldless(Object value) => (value: value, shownValuesByField: const {});
+
+/// Built only through its public supertype's constructor, so it names that one.
+const _publicNameByClassName = {'AnimatedEditTransition': 'EditTransition'};
 
 /// Callbacks, fetchers and controllers, which CODESTYLE has toString skip, and which need none of
 /// their own.

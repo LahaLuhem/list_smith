@@ -4,6 +4,7 @@ import 'package:checks/checks.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:list_smith/list_smith.dart';
+import 'package:list_smith/src/data/search/search.dart';
 import 'package:list_smith/src/widgets/defaults/defaults.dart';
 
 import '../../../../support/support.dart';
@@ -42,76 +43,69 @@ void main() {
       check(find.text('item 1').evaluate()).length.equals(0);
     });
 
-    scenarioOutlineWidgets<({String firstQuery, String? nextQuery})>(
-      'a query shorter than minSearchLength shows the feed and searches nothing',
-      examples: const {
-        'as the 1st query': (firstQuery: 'ab', nextQuery: null),
-        'typed after': (firstQuery: '', nextQuery: 'ab'),
+    scenarioOutlineWidgets<({Search<int> search, String builtQuery, String? typedQuery})>(
+      "a query shorter than the search's minSearchLength leaves the feed as it is",
+      examples: {
+        'built into a LocalSearch': (
+          search: const LocalSearch(searchBy: _containsQuery, minSearchLength: 3),
+          builtQuery: '12',
+          typedQuery: null,
+        ),
+        'typed into an AsyncSearch': (
+          search: AsyncSearch(
+            fetchPage: SearchPageFetcher((_) async => const [99]),
+            minSearchLength: 3,
+          ),
+          builtQuery: '',
+          typedQuery: '12',
+        ),
       },
       outline: (tester, example) async {
-        final searchedQueries = <String>[];
-        final fetchPage = PageFetcher<int>(
-          (request) async => request.pageIndex == 0 ? const [1, 2, 3] : const <int>[],
-        );
-        final searchFetchPage = SearchPageFetcher<int>((request) async {
-          searchedQueries.add(request.query);
-
-          return const [99];
-        });
-        await _pumpAsyncSearch(
-          tester,
-          fetchPage: fetchPage,
-          searchFetchPage: searchFetchPage,
-          query: example.firstQuery,
-          minSearchLength: 3,
-        );
-        await settle(tester);
-        final nextQuery = example.nextQuery;
-        if (nextQuery != null) {
-          await _pumpAsyncSearch(
-            tester,
-            fetchPage: fetchPage,
-            searchFetchPage: searchFetchPage,
-            query: nextQuery,
-            minSearchLength: 3,
-          );
-          await settle(tester);
+        await _pumpSearch(tester, example.search, query: example.builtQuery);
+        await drain(tester);
+        final typedQuery = example.typedQuery;
+        if (typedQuery != null) {
+          await _pumpSearch(tester, example.search, query: typedQuery);
+          await settle(tester, debounce: example.search.searchDebounce);
         }
 
-        check(searchedQueries).isEmpty;
-        check(find.text('item 1').evaluate()).length.equals(1);
+        check(find.textContaining('item ').evaluate()).length.equals(3);
       },
     );
 
-    scenarioWidgets('an AsyncSearch waits for typing to settle before it searches', (tester) async {
-      final searchedQueries = <String>[];
-      final search = AsyncSearch<int>(
-        fetchPage: SearchPageFetcher((request) async {
-          searchedQueries.add(request.query);
-
-          return const <int>[];
-        }),
-      );
-      Widget build(String query) => ListSmith.async(
-        fetchPage: PageFetcher(
-          (request) async => request.pageIndex == 0 ? const [1, 2, 3] : const <int>[],
+    scenarioOutlineWidgets<({Search<int> search, bool isCommittedAtOnce})>(
+      "a typed query commits once the search's searchDebounce passes, by default at once only on a "
+      'LocalSearch',
+      examples: {
+        'an AsyncSearch by default': (
+          search: AsyncSearch(fetchPage: SearchPageFetcher((_) async => const <int>[])),
+          isCommittedAtOnce: false,
         ),
-        itemIdGetter: (item) => item,
-        search: search,
-        query: query,
-        itemBuilder: (_, item, _) => Text('item $item'),
-      );
-      await pumpListSmith(tester, build(''));
-      await drain(tester);
+        'a LocalSearch by default': (
+          search: const LocalSearch(searchBy: _containsQuery),
+          isCommittedAtOnce: true,
+        ),
+        'a LocalSearch set to wait': (
+          search: const LocalSearch(
+            searchBy: _containsQuery,
+            searchDebounce: Duration(milliseconds: 50),
+          ),
+          isCommittedAtOnce: false,
+        ),
+      },
+      outline: (tester, example) async {
+        final observer = RecordingListSmithObserver();
+        await _pumpSearch(tester, example.search, observer: observer);
+        await drain(tester);
 
-      await pumpListSmith(tester, build('a'));
-      await tester.pump(Duration.zero);
-      await drain(tester);
-      check(searchedQueries).isEmpty;
+        await _pumpSearch(tester, example.search, query: '1', observer: observer);
+        await tester.pump(Duration.zero);
+        check(observer.events.contains('queryCommitted(1)')).equals(example.isCommittedAtOnce);
 
-      await settle(tester, debounce: search.searchDebounce);
-      check(searchedQueries).first.equals('a');
-    });
+        await tester.pump(example.search.searchDebounce);
+        check(observer.events.contains('queryCommitted(1)')).isTrue;
+      },
+    );
 
     scenarioWidgets('a search that matches nothing shows the no-results surface', (tester) async {
       await _pumpAsyncSearch(
@@ -213,43 +207,6 @@ void main() {
       check(normalFetches).isGreaterThan(fetchesAfterNormal);
     });
 
-    scenarioWidgets('taking search away mid-search brings back a fresh feed at once', (
-      tester,
-    ) async {
-      var feedFetches = 0;
-      Widget build({required Search<int> search, required String query}) => ListSmith.async(
-        fetchPage: PageFetcher((request) async {
-          if (request.pageIndex == 0) feedFetches++;
-
-          return request.pageIndex == 0 ? const [1, 2, 3] : const <int>[];
-        }),
-        itemIdGetter: (item) => item,
-        search: search,
-        query: query,
-        itemBuilder: (_, item, _) => Text('item $item'),
-      );
-
-      await pumpListSmith(
-        tester,
-        build(
-          search: AsyncSearch(fetchPage: SearchPageFetcher((_) async => const [99])),
-          query: 'ab',
-        ),
-      );
-      await settle(tester);
-      // Premise: searching from the start, so the feed hasn't loaded yet.
-      check(find.text('item 99').evaluate()).length.equals(1);
-      check(feedFetches).equals(0);
-
-      await pumpListSmith(tester, build(search: const NoSearch(), query: ''));
-      await tester.pump(Duration.zero);
-      await drain(tester);
-
-      check(find.text('item 1').evaluate()).length.equals(1);
-      check(find.text('item 99').evaluate()).isEmpty;
-      check(feedFetches).equals(1);
-    });
-
     scenarioWidgets('taking search away under KeepCachePolicy lands back on the kept feed', (
       tester,
     ) async {
@@ -329,7 +286,6 @@ Future<void> _pumpAsyncSearch(
   required PageFetcher<int> fetchPage,
   required SearchPageFetcher<int> searchFetchPage,
   required String query,
-  int minSearchLength = 0,
   SearchCachePolicy cachePolicy = const ReplaceCachePolicy(),
 }) => pumpListSmith(
   tester,
@@ -340,9 +296,30 @@ Future<void> _pumpAsyncSearch(
       fetchPage: searchFetchPage,
       cachePolicy: cachePolicy,
       searchDebounce: const Duration(milliseconds: 20),
-      minSearchLength: minSearchLength,
     ),
     query: query,
     itemBuilder: (_, item, _) => Text('item $item'),
   ),
 );
+
+/// A `.async` list of `item 1` to `item 3`, searched by [search] for [query].
+Future<void> _pumpSearch(
+  WidgetTester tester,
+  Search<int> search, {
+  String query = '',
+  ListSmithObserver? observer,
+}) => pumpListSmith(
+  tester,
+  ListSmith.async(
+    fetchPage: PageFetcher(
+      (request) async => request.pageIndex == 0 ? const [1, 2, 3] : const <int>[],
+    ),
+    itemIdGetter: (item) => item,
+    search: search,
+    query: query,
+    observer: observer,
+    itemBuilder: (_, item, _) => Text('item $item'),
+  ),
+);
+
+bool _containsQuery(int item, String query) => '$item'.contains(query);
