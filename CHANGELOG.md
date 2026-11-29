@@ -1,11 +1,15 @@
 ## [Unreleased]
 ### Added
 - \[#141\] `reloadErrorBuilder` on `AsyncListSurfaces` builds the error a failed reload shows above the rows it kept
+- \[#139\] `LocalSearch` filters the rows an async list holds
 
 ### Changed
 - Require Flutter 3.50 and Dart 3.14
 - \[#140\] `ListSmithController.refresh()` before a list attaches does nothing, instead of asserting
 - \[#141\] `ListSmithController.refresh()` and `invalidate()` complete with the exception their reload failed with, or null
+
+### Deprecated
+- \[#139\] `ListSmith.async`'s `searchDebounce` and `minSearchLength`: pass them to `AsyncSearch` or `LocalSearch` instead.
 
 ### Fixed
 - \[#140\] A save made with no list attached waits for the next one
