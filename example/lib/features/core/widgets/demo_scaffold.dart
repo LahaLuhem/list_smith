@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:flutter/widgets.dart';
 import 'package:material_ui/material_ui.dart' show Icons, ThemeMode;
@@ -34,21 +36,38 @@ class const DemoScaffold({
       body: Column(
         crossAxisAlignment: .stretch,
         children: [
-          if (hint != null || controls.isNotEmpty)
-            Padding(
-              padding: const .all(16),
-              child: Column(
+          Expanded(
+            child: LayoutBuilder(
+              builder: (_, constraints) => Column(
                 crossAxisAlignment: .stretch,
-                spacing: 8,
-                children: [if (hint != null) Text(hint), ...controls],
+                children: [
+                  if (hint != null || controls.isNotEmpty)
+                    ConstrainedBox(
+                      // Under the keyboard the controls scroll, rather than squeeze the list out.
+                      constraints: BoxConstraints(
+                        maxHeight: math.max(0, constraints.maxHeight - _minListHeight),
+                      ),
+                      child: SingleChildScrollView(
+                        padding: const .all(16),
+                        child: Column(
+                          crossAxisAlignment: .stretch,
+                          spacing: 8,
+                          children: [if (hint != null) Text(hint), ...controls],
+                        ),
+                      ),
+                    ),
+                  Expanded(child: list),
+                ],
               ),
             ),
-          Expanded(child: list),
+          ),
           ...footer,
         ],
       ),
     );
   }
+
+  static const _minListHeight = 160.0;
 }
 
 // No brightness glyphs in platform_icons, so fall back to platformValue.

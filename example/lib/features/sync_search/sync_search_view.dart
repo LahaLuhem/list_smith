@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:list_smith/list_smith.dart';
 import 'package:material_ui/material_ui.dart' show Divider;
+import 'package:multi_value_listenable_builder_typed/multi_value_listenable_builder_typed.dart';
 import 'package:pmvvm/mvvm_builder.widget.dart';
 
 import '/features/core/data/models/demo_item.dart';
@@ -31,24 +32,23 @@ class const SyncSearchView({super.key}) extends StatelessWidget {
         ),
         DemoSearchBar(onChanged: viewModel.onQueryChanged),
       ],
-      list: ValueListenableBuilder(
-        valueListenable: viewModel.shouldGroupListenable,
-        builder: (_, shouldGroup, _) => ValueListenableBuilder(
-          valueListenable: viewModel.queryListenable,
-          builder: (_, query, _) => ListSmith<DemoItem>.sync(
-            items: viewModel.items,
-            itemIdGetter: (item) => item.id,
-            searchBy: SyncSearchPredicates.fields([(item) => item.title, (item) => item.subtitle]),
-            query: query,
-            grouping: shouldGroup
-                ? Grouping.by(
-                    groupBy: viewModel.categoryOf,
-                    headerBuilder: (_, category) => _SectionHeader(label: category),
-                  )
-                : null,
-            separatorBuilder: (_, _) => const Divider(height: 1),
-            itemBuilder: (_, item, _) => DemoItemTile(item: item),
-          ),
+      list: DualValueListenableBuilder(
+        firstListenable: viewModel.shouldGroupListenable,
+        secondListenable: viewModel.queryListenable,
+        child: const Divider(height: 1),
+        builder: (_, shouldGroup, query, dividerWidget) => ListSmith<DemoItem>.sync(
+          items: viewModel.items,
+          itemIdGetter: (item) => item.id,
+          searchBy: SyncSearchPredicates.fields([(item) => item.title, (item) => item.subtitle]),
+          query: query,
+          grouping: shouldGroup
+              ? Grouping.by(
+                  groupBy: viewModel.categoryOf,
+                  headerBuilder: (_, category) => _SectionHeader(label: category),
+                )
+              : null,
+          separatorBuilder: (_, _) => dividerWidget!,
+          itemBuilder: (_, item, _) => DemoItemTile(item: item),
         ),
       ),
     ),

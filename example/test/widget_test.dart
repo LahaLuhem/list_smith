@@ -4,6 +4,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_slidable/flutter_slidable.dart' show Slidable;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:list_smith/list_smith.dart' show ListSmith;
+import 'package:list_smith_example/features/core/data/models/demo_item.dart';
 import 'package:list_smith_example/features/core/widgets/event_log_panel.dart';
 import 'package:material_ui/material_ui.dart' show SnackBar, Theme;
 import 'package:platform_adaptive_widgets/platform_adaptive_widgets.dart' show PlatformSwitch;
@@ -98,7 +100,17 @@ void main() {
             await drain(tester, frames: 8, step: const Duration(milliseconds: 300));
             await tester.tap(knobSwitchFinder('Inject fetch failures'));
             await tester.pump();
-            await tester.scrollUntilVisible(find.text('Could not load more.'), 300);
+            await tester.scrollUntilVisible(
+              find.text('Could not load more.'),
+              300,
+              // The list's, not the controls' above it.
+              scrollable: find
+                  .descendant(
+                    of: find.byType(ListSmith<DemoItem>),
+                    matching: find.byType(Scrollable),
+                  )
+                  .first,
+            );
           },
           loadedTitle: 'Item 41',
         ),

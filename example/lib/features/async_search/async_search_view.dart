@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:list_smith/list_smith.dart';
 import 'package:material_ui/material_ui.dart' show Divider;
+import 'package:multi_value_listenable_builder_typed/multi_value_listenable_builder_typed.dart';
 import 'package:platform_adaptive_widgets/platform_adaptive_widgets.dart' show PlatformButton;
 import 'package:pmvvm/mvvm_builder.widget.dart';
 
@@ -79,32 +80,29 @@ class const AsyncSearchView({super.key}) extends StatelessWidget {
           ],
         ),
       ],
-      list: ValueListenableBuilder(
-        valueListenable: viewModel.shouldFilterLoadedListenable,
-        builder: (_, shouldFilterLoaded, _) => ValueListenableBuilder(
-          valueListenable: viewModel.shouldKeepCacheListenable,
-          builder: (_, shouldKeepCache, _) => ValueListenableBuilder(
-            valueListenable: viewModel.queryListenable,
-            builder: (_, query, _) => ListSmith.async(
-              fetchPage: PageFetcher(viewModel.fetchPage),
-              itemIdGetter: (item) => item.id,
-              search: shouldFilterLoaded
-                  ? LocalSearch<DemoItem>(searchBy: (item, query) => item.matches(query))
-                  : AsyncSearch(
-                      fetchPage: SearchPageFetcher(viewModel.searchFetchPage),
-                      cachePolicy: shouldKeepCache
-                          ? const KeepCachePolicy()
-                          : const ReplaceCachePolicy(),
-                    ),
-              observer: viewModel.observer,
-              controller: viewModel.controller,
-              query: query,
-              refresh: const PullToRefresh(indicatorBuilder: ConstTheme.platformRefreshIndicator),
-              surfaces: ConstTheme.platformSurfaces,
-              separatorBuilder: (_, _) => const Divider(height: 1),
-              itemBuilder: (_, item, _) => DemoItemTile(item: item),
-            ),
-          ),
+      list: TripleValueListenableBuilder(
+        firstListenable: viewModel.shouldFilterLoadedListenable,
+        secondListenable: viewModel.shouldKeepCacheListenable,
+        thirdListenable: viewModel.queryListenable,
+        child: const Divider(height: 1),
+        builder: (_, shouldFilterLoaded, shouldKeepCache, query, dividerWidget) => ListSmith.async(
+          fetchPage: PageFetcher(viewModel.fetchPage),
+          itemIdGetter: (item) => item.id,
+          search: shouldFilterLoaded
+              ? LocalSearch<DemoItem>(searchBy: (item, query) => item.matches(query))
+              : AsyncSearch(
+                  fetchPage: SearchPageFetcher(viewModel.searchFetchPage),
+                  cachePolicy: shouldKeepCache
+                      ? const KeepCachePolicy()
+                      : const ReplaceCachePolicy(),
+                ),
+          observer: viewModel.observer,
+          controller: viewModel.controller,
+          query: query,
+          refresh: const PullToRefresh(indicatorBuilder: ConstTheme.platformRefreshIndicator),
+          surfaces: ConstTheme.platformSurfaces,
+          separatorBuilder: (_, _) => dividerWidget!,
+          itemBuilder: (_, item, _) => DemoItemTile(item: item),
         ),
       ),
       footer: [EventLogPanel(events: viewModel.eventsListenable, onClear: viewModel.clearLog)],
