@@ -62,7 +62,8 @@ class const HomeView({super.key}) extends StatelessWidget {
           _DemoTile(
             icon: const PlatformIcon(PlatformIcons.search),
             title: 'Async search',
-            description: 'Paged search, typed or from code, with a cache switch and an event log.',
+            description:
+                'Paged search, fetched or filtered, typed or from code, with an event log.',
             pageBuilder: (_) => const AsyncSearchView(),
           ),
           _DemoTile(

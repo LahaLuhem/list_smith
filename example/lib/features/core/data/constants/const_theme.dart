@@ -20,8 +20,10 @@ abstract final class ConstTheme._() {
     colorScheme: ColorScheme.fromSeed(seedColor: seedColor, brightness: Brightness.dark),
   );
 
+  static const motionDuration = Duration(milliseconds: 250);
+
   static final sizeEditTransition = EditTransition(
-    duration: const Duration(milliseconds: 250),
+    duration: motionDuration,
     transitionBuilder: (child, animation) => SizeTransition(sizeFactor: animation, child: child),
   );
 
