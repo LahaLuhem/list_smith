@@ -5,6 +5,7 @@ import 'package:checks/checks.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:list_smith/list_smith.dart';
+import 'package:list_smith/src/widgets/defaults/defaults.dart';
 
 import '../../../support/support.dart';
 
@@ -55,14 +56,64 @@ void main() {
       check(find.text('no results for rivet').evaluate()).length.equals(1);
     });
 
-    scenarioWidgets('a query nothing loaded matches pages on until its lines show', (tester) async {
+    scenarioWidgets('a query nothing loaded matches shows no results, asking for no page', (
+      tester,
+    ) async {
       final api = _PagedApi();
       await _pumpOrder(tester, api.fetchPage);
+      await drain(tester);
+
+      await _pumpOrder(tester, api.fetchPage, query: 'late');
+      await settle(tester);
+
+      check(find.text('no results for late').evaluate()).length.equals(1);
+      check(api.requestedPageIndexes).deepEquals([0]);
+    });
+
+    scenarioWidgets('a query few loaded lines match ends at them, asking for no page', (
+      tester,
+    ) async {
+      final api = _PagedApi();
+      await _pumpOrder(tester, api.fetchPage);
+      await drain(tester);
+
+      // Lines 2 and 20 match here, and 21 to 29 on page 1.
+      await _pumpOrder(tester, api.fetchPage, query: 'part 2');
+      await settle(tester);
+
+      check(find.byType(NeutralNoMoreItemsIndicator).evaluate()).length.equals(1);
+      check(api.requestedPageIndexes).deepEquals([0]);
+    });
+
+    scenarioWidgets('clearing the query lets the list load pages again', (tester) async {
+      final api = _PagedApi();
+      await _pumpOrder(tester, api.fetchPage);
+      await drain(tester);
+      await _pumpOrder(tester, api.fetchPage, query: 'late');
+      await settle(tester);
+
+      await _pumpOrder(tester, api.fetchPage);
+      await settle(tester);
+      await tester.scrollUntilVisible(
+        find.text('line 21 part 21'),
+        300,
+        scrollable: listScrollableFinder,
+      );
+
+      check(find.text('line 21 part 21').evaluate()).length.equals(1);
+    });
+
+    scenarioWidgets('with shouldLoadMore, a filter loads pages until its lines show', (
+      tester,
+    ) async {
+      final api = _PagedApi();
+      const loadingMoreSearch = LocalSearch<_Line>(searchBy: _nameContains, shouldLoadMore: true);
+      await _pumpOrder(tester, api.fetchPage, search: loadingMoreSearch);
       await drain(tester);
       // Premise: the rows fill the screen, so no row near the end asked for page 1.
       check(api.requestedPageIndexes).deepEquals([0]);
 
-      await _pumpOrder(tester, api.fetchPage, query: 'late');
+      await _pumpOrder(tester, api.fetchPage, query: 'late', search: loadingMoreSearch);
       await settle(tester);
 
       check(find.text('line 41 part 41 late').evaluate()).length.equals(1);

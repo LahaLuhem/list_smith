@@ -266,10 +266,12 @@ final _samplesByClassName = <String, _Sample>{
       searchBy: (_, _) => true,
       searchDebounce: const Duration(milliseconds: 150),
       minSearchLength: 2,
+      shouldLoadMore: true,
     ),
     (search) => {
       'searchDebounce': search.searchDebounce,
       'minSearchLength': search.minSearchLength,
+      'shouldLoadMore': search.shouldLoadMore,
     },
   ),
   'NoEditTransition': _fieldless(const NoEditTransition()),
