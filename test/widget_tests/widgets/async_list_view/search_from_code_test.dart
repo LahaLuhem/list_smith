@@ -14,10 +14,10 @@ import '../../../support/support.dart';
 void main() {
   feature('ListSmith.async search() from code', () {
     scenarioOutlineWidgets<({Duration? searchDebounce, Duration waits})>(
-      "a call waits its own searchDebounce, or the list's without one",
+      "a call waits its own searchDebounce, or the search's without one",
       examples: const {
         'its own': (searchDebounce: Duration(milliseconds: 50), waits: Duration(milliseconds: 50)),
-        "the list's": (searchDebounce: null, waits: _listDebounce),
+        "the search's": (searchDebounce: null, waits: _searchDebounce),
       },
       outline: (tester, example) async {
         final routes = _Routes();
@@ -42,16 +42,21 @@ void main() {
     );
 
     scenarioOutlineWidgets<({int? minSearchLength, String shownText})>(
-      "a call gates by its own minSearchLength, or the list's without one",
+      "a call gates by its own minSearchLength, or the search's without one",
       examples: const {
         'its own': (minSearchLength: 0, shownText: 'lookup 12 #1'),
-        // Under the list's 3, so no search, as typed.
-        "the list's": (minSearchLength: null, shownText: 'feed'),
+        // Under the search's 3, so no search, as typed.
+        "the search's": (minSearchLength: null, shownText: 'feed'),
       },
       outline: (tester, example) async {
         final routes = _Routes();
         final controller = ListSmithController<String>();
-        await _pumpList(tester, routes, controller: controller, minSearchLength: 3);
+        await _pumpList(
+          tester,
+          routes,
+          controller: controller,
+          search: AsyncSearch(fetchPage: routes.searchFetcher, minSearchLength: 3),
+        );
         await drain(tester);
 
         await _searchNow(
@@ -375,8 +380,8 @@ void main() {
   });
 }
 
-/// The list's own debounce, the one [settle] waits out.
-const _listDebounce = Duration(milliseconds: 20);
+/// The search's own debounce, the one [settle] waits out.
+const _searchDebounce = Duration(milliseconds: 20);
 
 const _localSearch = LocalSearch<String>(searchBy: containsIgnoreCase);
 
@@ -428,17 +433,14 @@ Future<void> _pumpList(
   ListSmithController<String>? controller,
   ValueNotifier<String>? queryNotifier,
   Search<String>? search,
-  int minSearchLength = 0,
   ListSmithObserver? observer,
 }) {
   Widget build(String query) => ListSmith<String>.async(
     fetchPage: routes.feedFetcher,
     itemIdGetter: (item) => item,
     endPolicy: const FixedPageCountPolicy(pageCount: 1),
-    search: search ?? AsyncSearch(fetchPage: routes.searchFetcher),
+    search: search ?? AsyncSearch(fetchPage: routes.searchFetcher, searchDebounce: _searchDebounce),
     query: query,
-    minSearchLength: minSearchLength,
-    searchDebounce: _listDebounce,
     controller: controller,
     observer: observer,
     noResultsBuilder: (_, query) => Text('no results for $query'),

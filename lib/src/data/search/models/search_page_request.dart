@@ -8,7 +8,7 @@ import '/src/data/pagination/pagination.dart';
 /// [query].
 final class const SearchPageRequest({
   /// The query to search, trimmed and never empty: an empty one drives the normal [PageRequest] path
-  /// instead. Typing gates it by the list's min length, a [ListSmithController.search] call by its
+  /// instead. Typing gates it by the search's min length, a [ListSmithController.search] call by its
   /// own.
   required final String query,
   required super.pageIndex,

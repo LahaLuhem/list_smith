@@ -28,6 +28,18 @@ extension SearchResolverExtension<T extends Object> on Search<T> {
     AsyncSearch() || LocalSearch() || NoSearch() => .feed,
   };
 
+  /// How long this search lets typing settle before a query commits, none for one that takes no query.
+  Duration get searchDebounce => switch (this) {
+    AsyncSearch(:final searchDebounce) || LocalSearch(:final searchDebounce) => searchDebounce,
+    NoSearch() => .zero,
+  };
+
+  /// The shortest trimmed query this search runs, none for one that takes no query.
+  int get minSearchLength => switch (this) {
+    AsyncSearch(:final minSearchLength) || LocalSearch(:final minSearchLength) => minSearchLength,
+    NoSearch() => 0,
+  };
+
   /// The fetcher this search's results come from, null for one that fetches none.
   SearchPageFetcher<T>? get resultsFetcher => switch (this) {
     AsyncSearch<T>(:final fetchPage) => fetchPage,

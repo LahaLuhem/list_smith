@@ -54,7 +54,7 @@ class ListSmithController<T extends Object>() {
   }
 
   /// Searches [query] like typing it, through [fetchPage] or the search's own fetcher. A [LocalSearch]
-  /// filters instead and takes no [fetchPage]. The list's debounce and min length apply unless passed.
+  /// filters instead and takes no [fetchPage]. The search's debounce and min length apply unless passed.
   ///
   /// A repeat runs too, so a failed lookup can be retried. Completes once its page 0 is over or its
   /// filter shows, or as soon as something replaces it while it waits.

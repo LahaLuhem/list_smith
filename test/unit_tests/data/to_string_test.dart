@@ -123,8 +123,14 @@ final _samplesByClassName = <String, _Sample>{
     AsyncSearch<int>(
       fetchPage: SearchPageFetcher((_) async => const []),
       cachePolicy: const KeepCachePolicy(),
+      searchDebounce: const Duration(milliseconds: 150),
+      minSearchLength: 2,
     ),
-    (search) => {'cachePolicy': search.cachePolicy},
+    (search) => {
+      'cachePolicy': search.cachePolicy,
+      'searchDebounce': search.searchDebounce,
+      'minSearchLength': search.minSearchLength,
+    },
   ),
   'AsyncSource': _sample(
     AsyncSource<int>(
@@ -233,6 +239,17 @@ final _samplesByClassName = <String, _Sample>{
       'items': page.items.length,
       'readStamp': page.readStamp,
       'previousSignal': page.previousSignal,
+    },
+  ),
+  'LocalSearch': _sample(
+    LocalSearch<int>(
+      searchBy: (_, _) => true,
+      searchDebounce: const Duration(milliseconds: 150),
+      minSearchLength: 2,
+    ),
+    (search) => {
+      'searchDebounce': search.searchDebounce,
+      'minSearchLength': search.minSearchLength,
     },
   ),
   'PageRequest': _sample(

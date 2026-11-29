@@ -46,12 +46,12 @@ class ListSmith<T extends Object> extends StatelessWidget {
   /// The current search query, yours to own and pass in. Trimmed, then gated by [minSearchLength].
   final String query;
 
-  /// Minimum trimmed [query] length before a search runs. Below it the query counts as empty. A [ListSmithController.search]
-  /// call can pass its own.
+  /// Minimum trimmed [query] length before a search runs. Below it the query counts as empty. Set on
+  /// the search for [ListSmith.async], and a [ListSmithController.search] call can pass its own.
   final int minSearchLength;
 
-  /// How long to wait after [query] changes before it takes effect. [Duration.zero] is immediate. A
-  /// [ListSmithController.search] call can pass its own.
+  /// How long to wait after [query] changes before it takes effect. [Duration.zero] is immediate. Set
+  /// on the search for [ListSmith.async], and a [ListSmithController.search] call can pass its own.
   final Duration searchDebounce;
 
   /// Builds the surface shown when a search matches nothing, sized to the list. Null uses the neutral
@@ -88,8 +88,10 @@ class ListSmith<T extends Object> extends StatelessWidget {
     ItemOrder<T> order = const UnknownOrder(),
     bool shouldKeepPosition = true,
     this.query = '',
-    this.minSearchLength = 0,
-    this.searchDebounce = const Duration(milliseconds: 300),
+    @Deprecated('Pass it to AsyncSearch or LocalSearch instead.')
+    int? minSearchLength,
+    @Deprecated('Pass it to AsyncSearch or LocalSearch instead.')
+    Duration? searchDebounce,
     this.surfaces = const AsyncListSurfaces(),
     this.scroll = const ListScrollConfig(),
     Grouping<T>? grouping,
@@ -114,6 +116,8 @@ class ListSmith<T extends Object> extends StatelessWidget {
              search.fetchPage.signalKind != .none,
          'This end policy needs a signal-reporting search fetcher. Build the AsyncSearch fetcher with SearchPageFetcher.withSignal.',
        ),
+       minSearchLength = minSearchLength ?? search.minSearchLength,
+       searchDebounce = searchDebounce ?? search.searchDebounce,
        grouping = grouping ?? NoGrouping<T>(),
        _source = AsyncSource(
          fetchPage: fetchPage,
