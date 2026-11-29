@@ -53,11 +53,11 @@ class ListSmithController<T extends Object>() {
     return _host?.reset() ?? Future<void>.syncValue(null);
   }
 
-  /// Searches [query] like typing it, through [fetchPage] or the search's own fetcher. The list's
-  /// debounce and min length apply unless passed. Needs an attached list with an [AsyncSearch].
+  /// Searches [query] like typing it, through [fetchPage] or the search's own fetcher. A [LocalSearch]
+  /// filters instead and takes no [fetchPage]. The list's debounce and min length apply unless passed.
   ///
-  /// A repeat runs too, so a failed lookup can be retried. Completes once its page 0 is over, or as
-  /// soon as something replaces it while it waits.
+  /// A repeat runs too, so a failed lookup can be retried. Completes once its page 0 is over or its
+  /// filter shows, or as soon as something replaces it while it waits.
   Future<void> search(
     String query, {
     SearchPageFetcher<T>? fetchPage,
@@ -80,7 +80,7 @@ class ListSmithController<T extends Object>() {
   }
 
   /// Ends a [search], waiting or showing, and lands on what the list's query holds, as typed.
-  /// Completes once its page 0 is over, or at once when that already shows.
+  /// Completes once its page 0 is over, or at once when it needs none.
   Future<void> endSearch() => _host?.endSearch() ?? Future<void>.syncValue(null);
 
   /// Shows [item] wherever a copy with its id is loaded, or at the top of the feed if none is. For

@@ -500,16 +500,15 @@ class _AsyncListViewState<T extends Object>()
         : pages.length;
   }
 
-  /// What renders, [pagingState] with the local edits applied, overlap duplicates dropped and a local
-  /// query's filter last, so edits are matched as they show, and the ids in it. The paging state's own
-  /// pages stay raw, why in APPENDIX.md, `overlap-dedup`.
+  /// What renders and the ids in it: [pagingState] with local edits applied, overlap duplicates
+  /// dropped and a local query's filter last. The pages stay raw, why in APPENDIX.md, `overlap-dedup`.
   _Display<T> _displayFor(PagingState<T> pagingState) {
     final pages = pagingState.pages;
     if (pages == null) return (pagingState: pagingState, shownIds: const {});
 
     // Only edits read it, so an inline grouping keeps de-dup cached.
     final editGrouping = _editStoreNotifier.isEmpty ? null : widget.grouping;
-    // The filter's predicate is no key, so an inline one waits for the next commit or data change.
+    // Not keyed on the filter's predicate, so an inline one waits for the next commit or data change.
     final committedSearch = _committedSearchNotifier.value;
     final displayMemo = _displayMemo;
     if (displayMemo != null &&
@@ -657,7 +656,7 @@ class _AsyncListViewState<T extends Object>()
 
     _committedSearchNotifier.value = committedSearch;
     if (!wasSearching && !isSearching) {
-      // The feed stays, so nothing parks, restores or reloads: the display filters it again.
+      // The feed stays, so nothing parks, restores or reloads.
       widget.observer?.onQueryCommitted(query);
       // Nothing else hears a filter change, and one that empties the screen pages on.
       _maybeAdvancePastEmptyPage();
@@ -888,7 +887,12 @@ class _AsyncListViewState<T extends Object>()
   }) {
     assert(
       widget.source.supportsSearch,
-      'search() needs a list with search. Pass search: AsyncSearch(...) to ListSmith.async.',
+      'search() needs a list with search. Pass search: AsyncSearch(...) or LocalSearch(...) to '
+      'ListSmith.async.',
+    );
+    assert(
+      fetchPage == null || widget.source.search.resultsFetcher != null,
+      'A LocalSearch filters the rows the list holds, so search() takes no fetchPage there.',
     );
     assert(
       fetchPage == null || !widget.source.endPolicy.requiresSignal || fetchPage.signalKind != .none,

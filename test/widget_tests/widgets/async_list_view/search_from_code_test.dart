@@ -208,12 +208,36 @@ void main() {
       check(isSearchDone).isTrue;
     });
 
+    scenarioWidgets('a call on a local search filters the loaded rows, as typing does', (
+      tester,
+    ) async {
+      final controller = ListSmithController<String>();
+      await _pumpList(tester, _Routes(), controller: controller, search: _localSearch);
+      await drain(tester);
+
+      await _searchNow(tester, controller, 'zz');
+
+      check(find.text('no results for zz').evaluate()).length.equals(1);
+    });
+
     scenarioWidgets('a call on a list without search asserts', (tester) async {
       final controller = ListSmithController<String>();
       await _pumpList(tester, _Routes(), controller: controller, search: const NoSearch());
       await drain(tester);
 
       check(() => controller.search('123')).throws<AssertionError>();
+    });
+
+    scenarioWidgets("a call's fetcher on a local search asserts, as it has nothing to fetch", (
+      tester,
+    ) async {
+      final routes = _Routes();
+      final controller = ListSmithController<String>();
+      await _pumpList(tester, routes, controller: controller, search: _localSearch);
+      await drain(tester);
+
+      check(() => controller.search('123', fetchPage: routes.lookupFetcher))
+          .throws<AssertionError>();
     });
 
     scenarioWidgets("a call's fetcher without the signal the end policy reads asserts", (
@@ -353,6 +377,8 @@ void main() {
 
 /// The list's own debounce, the one [settle] waits out.
 const _listDebounce = Duration(milliseconds: 20);
+
+const _localSearch = LocalSearch<String>(searchBy: containsIgnoreCase);
 
 /// The routes a list fetches through. Each row names its route: `feed`, `search <query>` for the
 /// search's own fetcher, and `lookup <query> #<attempt>` for one a call passes.
