@@ -24,7 +24,7 @@ The app is a hub, and `features/core/views/home_view.dart` *is* the list of demo
 points at rather than copying.
 
 **Adding a demo:** `lib/features/<name>/` with its view and view-model, a `_DemoTile` on the hub,
-and a scenario in `test/widget_test.dart` for what the demo adds itself. Reuse `DemoScaffold`,
+and a `test/features/<name>_test.dart` for what the demo adds itself. Reuse `DemoScaffold`,
 `DemoItemTile` and the `core` fake sources and mixins.
 
 **Where a demo's explanation goes:** each knob explains itself in a one-line `subtitle`, and a

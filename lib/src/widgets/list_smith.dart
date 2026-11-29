@@ -9,7 +9,7 @@ import '/src/data/presentation/presentation.dart';
 import '/src/data/refresh/refresh.dart';
 import '/src/data/search/search.dart';
 import '/src/data/source/source.dart';
-import 'async_list_view.dart';
+import 'async_list_view/async_list_view.dart';
 import 'sync_list_view.dart';
 
 /// A list that handles async pagination and pull-to-refresh, or sync in-memory search.

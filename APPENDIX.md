@@ -325,7 +325,7 @@ checkout without symlinks gets a file holding the path, where the fallback is ha
 <a id="reload-run"></a>
 ## Each reload is a run that knows its stream
 
-- **Decision:** a `Reload` runs as a `_ReloadRun` carrying its trigger and the generation it was
+- **Decision:** a `Reload` runs as a `ReloadRun` carrying its trigger and the generation it was
   born into, and `isStale` compares the two.
 - **Why:** the depth reload's late `commit()` overwrote any reset, query change, restore or dispose
   during its awaits. A stale run drops its commit, skips its remaining fetches and is never joined.
@@ -364,7 +364,7 @@ checkout without symlinks gets a file holding the path, where the fallback is ha
 - **A fact, not an instruction.** Bypass, revalidate or stale-while-revalidate is the app's call,
   which a `shouldBypassCache` bool can't hold. A 2nd fetcher for bypassing would need a mirror on
   `AsyncSearch`.
-- **A plain enum.** Every restart goes through `_resetPaging()`, so a "restarts the cursor" field
+- **A plain enum.** Every restart goes through `Pager.reset()`, so a "restarts the cursor" field
   would restate it. The 1st trigger needing that elsewhere earns one.
 - **`retry` costs a field.** A fetch clears the error as it starts, so a retry isn't derivable.
   `_lastFailedPageIndex` clears when that page succeeds and on restart. Without it a retry reports
