@@ -220,7 +220,6 @@ void main() {
           itemIdGetter: (item) => item,
           search: AsyncSearch(fetchPage: searchFetchPage),
           query: 'q',
-          searchDebounce: const Duration(milliseconds: 20),
           // Not a signal-requiring policy: that one asserts both fetchers report a signal, which would
           // destroy the asymmetry this scenario turns on.
           endPolicy: const FixedPageCountPolicy(pageCount: 2),

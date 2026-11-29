@@ -78,7 +78,6 @@ void main() {
           search: AsyncSearch(fetchPage: searchFetchPage),
           endPolicy: const ExplicitHasMorePolicy(),
           query: 'q',
-          searchDebounce: const Duration(milliseconds: 20),
           refresh: const NoRefresh(),
           itemBuilder: (_, item, _) => Text('item $item'),
         ),

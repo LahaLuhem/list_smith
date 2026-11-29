@@ -226,7 +226,6 @@ void main() {
         itemIdGetter: (item) => item,
         search: search,
         query: query,
-        searchDebounce: const Duration(milliseconds: 20),
         itemBuilder: (_, item, _) => Text('item $item'),
       );
 
@@ -243,7 +242,7 @@ void main() {
       check(feedFetches).equals(0);
 
       await pumpListSmith(tester, build(search: const NoSearch(), query: ''));
-      await tester.pump(Duration.zero); // the next tick, but no time, so the debounce can't run out
+      await tester.pump(Duration.zero);
       await drain(tester);
 
       check(find.text('item 1').evaluate()).length.equals(1);
@@ -264,12 +263,12 @@ void main() {
         itemIdGetter: (item) => item,
         search: search,
         query: query,
-        searchDebounce: const Duration(milliseconds: 20),
         itemBuilder: (_, item, _) => Text('item $item'),
       );
       final keepingSearch = AsyncSearch<int>(
         fetchPage: SearchPageFetcher((_) async => const [99]),
         cachePolicy: const KeepCachePolicy(),
+        searchDebounce: const Duration(milliseconds: 20),
       );
 
       await pumpListSmith(tester, build(search: keepingSearch, query: ''));
@@ -302,7 +301,6 @@ void main() {
         pageSize: 3,
         search: search,
         query: query,
-        searchDebounce: const Duration(milliseconds: 20),
         itemBuilder: (_, item, _) => Text('item $item'),
       );
       final search = AsyncSearch<int>(
@@ -341,10 +339,10 @@ Future<void> _pumpAsyncSearch(
     search: AsyncSearch(
       fetchPage: searchFetchPage,
       cachePolicy: cachePolicy,
+      searchDebounce: const Duration(milliseconds: 20),
       minSearchLength: minSearchLength,
     ),
     query: query,
-    searchDebounce: const Duration(milliseconds: 20),
     itemBuilder: (_, item, _) => Text('item $item'),
   ),
 );

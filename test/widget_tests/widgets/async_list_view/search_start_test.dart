@@ -101,6 +101,8 @@ Future<void> _pumpSearch(
           : const <int>[],
     ),
     cachePolicy: cachePolicy,
+    searchDebounce: Duration.zero,
+    minSearchLength: minSearchLength,
   );
 
   return pumpListSmith(
@@ -112,8 +114,6 @@ Future<void> _pumpSearch(
         itemIdGetter: (item) => item,
         search: search,
         query: query,
-        minSearchLength: minSearchLength,
-        searchDebounce: Duration.zero,
         controller: controller,
         itemBuilder: (_, item, _) => SizedBox(height: 50, child: Text('item $item')),
       ),

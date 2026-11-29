@@ -256,9 +256,11 @@ void main() {
       Widget build(String query) => ListSmith.async(
         fetchPage: _recording(normalTriggers, pages: 1),
         itemIdGetter: (item) => item,
-        search: AsyncSearch(fetchPage: searchFetchPage),
+        search: AsyncSearch(
+          fetchPage: searchFetchPage,
+          searchDebounce: const Duration(milliseconds: 20),
+        ),
         query: query,
-        searchDebounce: const Duration(milliseconds: 20),
         refresh: const NoRefresh(),
         itemBuilder: (_, item, _) => Text('item $item'),
       );
@@ -298,9 +300,12 @@ void main() {
       Widget build(String query) => ListSmith.async(
         fetchPage: fetchPage,
         itemIdGetter: (item) => item,
-        search: AsyncSearch(fetchPage: searchFetchPage, cachePolicy: const KeepCachePolicy()),
+        search: AsyncSearch(
+          fetchPage: searchFetchPage,
+          cachePolicy: const KeepCachePolicy(),
+          searchDebounce: const Duration(milliseconds: 20),
+        ),
         query: query,
-        searchDebounce: const Duration(milliseconds: 20),
         refresh: const NoRefresh(),
         itemBuilder: (_, item, _) => Text('item $item'),
       );
@@ -338,9 +343,9 @@ void main() {
         search: AsyncSearch(
           fetchPage: SearchPageFetcher((_) async => const [99]),
           cachePolicy: const KeepCachePolicy(),
+          searchDebounce: const Duration(milliseconds: 20),
         ),
         query: query,
-        searchDebounce: const Duration(milliseconds: 20),
         refresh: const NoRefresh(),
         itemBuilder: (_, item, _) => Text('item $item'),
       );

@@ -237,6 +237,7 @@ void main() {
           search: AsyncSearch(
             fetchPage: _evenRowsFetcher(server, []),
             cachePolicy: const KeepCachePolicy(),
+            searchDebounce: const Duration(milliseconds: 20),
           ),
           query: query,
         );
@@ -711,7 +712,6 @@ Future<ListSmithController<int>> _pumpList(
       refresh: refresh,
       search: search,
       query: query,
-      searchDebounce: const Duration(milliseconds: 20),
       scroll: ListScrollConfig(controller: scrollController),
       controller: handle,
       itemBuilder: (_, item, _) => SizedBox(height: rowHeight, child: Text('item $item')),

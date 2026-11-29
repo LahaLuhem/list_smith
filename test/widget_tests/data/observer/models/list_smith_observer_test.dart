@@ -62,6 +62,7 @@ void main() {
 
               return request.pageIndex == 0 ? const [99] : const <int>[];
             }),
+            searchDebounce: const Duration(milliseconds: 20),
           ),
           query: query,
           controller: controller,
@@ -90,7 +91,10 @@ void main() {
       tester,
     ) async {
       final observer = RecordingListSmithObserver();
-      final search = AsyncSearch(fetchPage: SearchPageFetcher((_) async => const [99]));
+      final search = AsyncSearch(
+        fetchPage: SearchPageFetcher((_) async => const [99]),
+        searchDebounce: const Duration(milliseconds: 20),
+      );
       await _pumpObserved(
         tester,
         observer,
@@ -123,6 +127,7 @@ void main() {
           (request) async => request.pageIndex == 0 ? const [99] : const <int>[],
         ),
         cachePolicy: const KeepCachePolicy(),
+        searchDebounce: const Duration(milliseconds: 20),
       );
       Future<void> pump(String query) => _pumpObserved(
         tester,
@@ -157,6 +162,7 @@ void main() {
           (request) async => request.pageIndex == 0 ? const [99] : const <int>[],
         ),
         cachePolicy: const KeepCachePolicy(),
+        searchDebounce: const Duration(milliseconds: 20),
       );
       Future<void> pump(String query) => _pumpObserved(
         tester,
@@ -191,6 +197,7 @@ void main() {
           (request) async => request.pageIndex == 0 ? const [99] : const <int>[],
         ),
         cachePolicy: const KeepCachePolicy(),
+        searchDebounce: const Duration(milliseconds: 20),
       );
       Future<void> pump(String query) => _pumpObserved(
         tester,
@@ -333,7 +340,10 @@ void main() {
         fetchPage: PageFetcher(
           (request) async => request.pageIndex == 0 ? const [1, 2, 3] : const <int>[],
         ),
-        search: AsyncSearch(fetchPage: SearchPageFetcher((_) async => throw Exception('down'))),
+        search: AsyncSearch(
+          fetchPage: SearchPageFetcher((_) async => throw Exception('down')),
+          searchDebounce: const Duration(milliseconds: 20),
+        ),
         query: query,
       );
 
@@ -364,7 +374,6 @@ Future<void> _pumpObserved(
     query: query,
     observer: observer,
     controller: controller,
-    searchDebounce: const Duration(milliseconds: 20),
     itemBuilder: (_, item, _) => Text('item $item'),
   ),
 );
