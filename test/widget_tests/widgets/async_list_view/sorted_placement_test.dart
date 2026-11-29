@@ -369,7 +369,6 @@ Future<ListSmithController<_Row>> _pumpSorted(
       grouping: grouping,
       search: search,
       query: query,
-      searchDebounce: const Duration(milliseconds: 20),
       scroll: ListScrollConfig(controller: scrollController),
       controller: controller,
       itemBuilder:

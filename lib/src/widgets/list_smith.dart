@@ -88,10 +88,8 @@ class ListSmith<T extends Object> extends StatelessWidget {
     ItemOrder<T> order = const UnknownOrder(),
     bool shouldKeepPosition = true,
     this.query = '',
-    @Deprecated('Pass it to AsyncSearch or LocalSearch instead.')
-    int? minSearchLength,
-    @Deprecated('Pass it to AsyncSearch or LocalSearch instead.')
-    Duration? searchDebounce,
+    @Deprecated('Pass it to AsyncSearch or LocalSearch instead.') int? minSearchLength,
+    @Deprecated('Pass it to AsyncSearch or LocalSearch instead.') Duration? searchDebounce,
     this.surfaces = const AsyncListSurfaces(),
     this.scroll = const ListScrollConfig(),
     Grouping<T>? grouping,

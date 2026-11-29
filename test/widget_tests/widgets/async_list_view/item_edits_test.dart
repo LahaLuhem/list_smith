@@ -450,6 +450,7 @@ void main() {
           search: AsyncSearch(
             fetchPage: SearchPageFetcher((_) async => server.store.where((row) => row.id.isOdd)),
             cachePolicy: cachePolicy,
+            searchDebounce: const Duration(milliseconds: 20),
           ),
         );
         await pumpQuery('');
@@ -749,7 +750,6 @@ Future<ListSmithController<T>> _pumpList<T extends Object>(
       grouping: grouping,
       search: search,
       query: query,
-      searchDebounce: const Duration(milliseconds: 20),
       scroll: ListScrollConfig(controller: scrollController),
       controller: handle,
       itemBuilder:
@@ -781,6 +781,7 @@ Future<void> _pumpKept(
       [2, 4, 6],
     ]),
     cachePolicy: const KeepCachePolicy(),
+    searchDebounce: const Duration(milliseconds: 20),
   ),
 );
 

@@ -43,7 +43,6 @@ void main() {
         refresh: refresh,
         search: search,
         query: query,
-        searchDebounce: const Duration(milliseconds: 20),
         controller: controller,
         observer: observer,
         itemBuilder: (_, item, _) => Text('item $item'),
@@ -185,6 +184,7 @@ void main() {
 
           return [request.pageIndex];
         }),
+        searchDebounce: const Duration(milliseconds: 20),
       );
 
       await pumpList(tester, fetchPage: normal.fetchPage, controller: controller, search: search);

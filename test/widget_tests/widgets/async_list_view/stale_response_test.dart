@@ -146,9 +146,12 @@ void main() {
           [1, 2, 3],
         ]),
         itemIdGetter: (item) => item,
-        search: AsyncSearch(fetchPage: searchFetchPage, cachePolicy: const KeepCachePolicy()),
+        search: AsyncSearch(
+          fetchPage: searchFetchPage,
+          cachePolicy: const KeepCachePolicy(),
+          searchDebounce: const Duration(milliseconds: 20),
+        ),
         query: query,
-        searchDebounce: const Duration(milliseconds: 20),
         refresh: const NoRefresh(),
         itemBuilder: (_, item, _) => Text('item $item'),
       );
@@ -192,9 +195,12 @@ void main() {
       Widget build(String query) => ListSmith.async(
         fetchPage: fetchPage,
         itemIdGetter: (item) => item,
-        search: AsyncSearch(fetchPage: searchFetchPage, cachePolicy: const KeepCachePolicy()),
+        search: AsyncSearch(
+          fetchPage: searchFetchPage,
+          cachePolicy: const KeepCachePolicy(),
+          searchDebounce: const Duration(milliseconds: 20),
+        ),
         query: query,
-        searchDebounce: const Duration(milliseconds: 20),
         endPolicy: const StopOnNullSignalPolicy(),
         refresh: const NoRefresh(),
         itemBuilder: (_, item, _) => Text('item $item'),
@@ -237,9 +243,9 @@ void main() {
             (request) async => request.pageIndex == 0 ? const [99] : const <int>[],
           ),
           cachePolicy: const KeepCachePolicy(),
+          searchDebounce: const Duration(milliseconds: 20),
         ),
         query: query,
-        searchDebounce: const Duration(milliseconds: 20),
         refresh: const NoRefresh(),
         surfaces: AsyncListSurfaces(newPageLoadingBuilder: (_) => const Text('loading more')),
         itemBuilder: (_, item, _) => Text('item $item'),
@@ -414,9 +420,12 @@ void main() {
           (request) async => [request.pageIndex * 3, request.pageIndex * 3 + 1],
         ),
         itemIdGetter: (item) => item,
-        search: AsyncSearch(fetchPage: searchFetchPage, cachePolicy: const KeepCachePolicy()),
+        search: AsyncSearch(
+          fetchPage: searchFetchPage,
+          cachePolicy: const KeepCachePolicy(),
+          searchDebounce: const Duration(milliseconds: 20),
+        ),
         query: query,
-        searchDebounce: const Duration(milliseconds: 20),
         refresh: const NoRefresh(),
         observer: observer,
         itemBuilder: (_, item, _) => Text('item $item'),
@@ -921,13 +930,17 @@ _StampedSource _stampedSource({
     fetchPage: isSignalBased
         ? PageFetcher.withSignal((request) async => (await fetch(request), null))
         : PageFetcher(fetch),
-    search: AsyncSearch(fetchPage: SearchPageFetcher(fetch), cachePolicy: cachePolicy),
+    search: AsyncSearch(
+      fetchPage: SearchPageFetcher(fetch),
+      cachePolicy: cachePolicy,
+      searchDebounce: const Duration(milliseconds: 20),
+    ),
     attempts: attempts,
     log: log,
   );
 }
 
-/// Pumps a three-page list over [source], with the pull's [reload] and a 20ms search debounce.
+/// Pumps a three-page list over [source], with the pull's [reload].
 Future<void> _pumpStamped(
   WidgetTester tester,
   _StampedSource source, {
@@ -944,7 +957,6 @@ Future<void> _pumpStamped(
     search: source.search,
     controller: controller,
     query: query,
-    searchDebounce: const Duration(milliseconds: 20),
     itemBuilder: (_, item, _) => Text('item $item'),
   ),
 );
@@ -968,9 +980,11 @@ Future<void> _pumpSearch(
   ListSmith.async(
     fetchPage: PageFetcher.withSignal((_) async => (const [0], null)),
     itemIdGetter: (item) => item,
-    search: AsyncSearch(fetchPage: searchFetchPage),
+    search: AsyncSearch(
+      fetchPage: searchFetchPage,
+      searchDebounce: const Duration(milliseconds: 20),
+    ),
     query: query,
-    searchDebounce: const Duration(milliseconds: 20),
     refresh: const NoRefresh(),
     itemBuilder: (_, item, _) => Text('item $item'),
   ),

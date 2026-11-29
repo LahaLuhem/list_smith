@@ -558,7 +558,6 @@ Future<ListSmithController<int>> _pumpRows(
     grouping: grouping,
     search: search,
     query: query,
-    searchDebounce: const Duration(milliseconds: 20),
     scroll: scrollConfig,
     emptyBuilder: emptyBuilder,
     controller: handle,
@@ -611,6 +610,7 @@ Future<void> _pumpKept(
       [2, 4, 6],
     ]),
     cachePolicy: const KeepCachePolicy(),
+    searchDebounce: const Duration(milliseconds: 20),
   ),
 );
 
