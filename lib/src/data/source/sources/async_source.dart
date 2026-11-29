@@ -40,8 +40,8 @@ final class const AsyncSource<T extends Object>({
   /// Creates it.
   this;
 
-  /// Whether [search] is an [AsyncSearch].
-  bool get supportsSearch => search is AsyncSearch<T>;
+  /// Whether [search] takes a query, which every case but [NoSearch] does.
+  bool get supportsSearch => search is! NoSearch;
 
   @override
   String toString() =>
