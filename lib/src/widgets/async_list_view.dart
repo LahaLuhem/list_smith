@@ -151,9 +151,7 @@ class _AsyncListViewState<T extends Object>()
       widget.query,
       minSearchLength: widget.minSearchLength,
     );
-    _committedSearchNotifier = ValueNotifier(
-      _CommittedSearch(query, view: widget.source.search.viewFor(query)),
-    );
+    _committedSearchNotifier = ValueNotifier(_CommittedSearch(query, search: widget.source.search));
     _pagingStateNotifier
       ..addListener(_dropDeadEdits)
       ..addListener(_maybeAdvancePastEmptyPage)
@@ -182,8 +180,8 @@ class _AsyncListViewState<T extends Object>()
     }
     final committedSearch = _committedSearchNotifier.value;
     if (widget.source.search.viewFor(committedSearch.query) != committedSearch.view) {
-      // The search changed kind under the committed query, so it lands like a cleared one.
-      _debouncer.schedule('', .zero, minSearchLength: 0, committedQuery: committedSearch.query);
+      // The search changed kind under the query, so the field's lands again under the new one.
+      unawaited(_landOnField());
     } else if (widget.query != oldWidget.query) {
       _debouncer.schedule(
         widget.query,
@@ -211,12 +209,15 @@ class _AsyncListViewState<T extends Object>()
     super.dispose();
   }
 
-  /// The committed results' fetcher, null on the feed.
+  /// The committed results' fetcher, null on the feed. The live search's while its kind holds, else
+  /// the one they were committed under.
   SearchPageFetcher<T>? get _searchFetcher {
     final committedSearch = _committedSearchNotifier.value;
     if (!committedSearch.view.isResults) return null;
 
-    return committedSearch.fetchPage ?? widget.source.search.resultsFetcher;
+    return committedSearch.fetchPage ??
+        widget.source.search.resultsFetcher ??
+        committedSearch.search.resultsFetcher;
   }
 
   /// What the current mode's fetcher returns beside its items.
@@ -524,7 +525,7 @@ class _AsyncListViewState<T extends Object>()
         : _editedDisplay(pagingState, pages, isSearchMode: committedSearch.view.isResults);
     final filterPredicate = committedSearch.view != .filtered
         ? null
-        : widget.source.search.filterPredicate;
+        : widget.source.search.filterPredicate ?? committedSearch.search.filterPredicate;
     final display = filterPredicate == null
         ? editedDisplay
         : _filteredDisplay(editedDisplay, filterPredicate, committedSearch.query);
@@ -649,7 +650,7 @@ class _AsyncListViewState<T extends Object>()
     final wasSearching = _committedSearchNotifier.value.view.isResults;
     final committedSearch = _CommittedSearch(
       query,
-      view: widget.source.search.viewFor(query),
+      search: widget.source.search,
       fetchPage: fetchPage,
     );
     final isSearching = committedSearch.view.isResults;
@@ -923,14 +924,17 @@ class _AsyncListViewState<T extends Object>()
       return Future.syncValue(null);
     }
 
-    return _debouncer.scheduleFromCode(
-      widget.query,
-      .zero,
-      minSearchLength: widget.minSearchLength,
-      committedQuery: committedSearch.query,
-      onCommitted: _commitFromCode,
-    );
+    return _landOnField();
   }
+
+  /// Commits what the field holds on the next tick, as its own event, whatever shows now.
+  Future<void> _landOnField() => _debouncer.scheduleFromCode(
+    widget.query,
+    .zero,
+    minSearchLength: widget.minSearchLength,
+    committedQuery: _committedSearchNotifier.value.query,
+    onCommitted: _commitFromCode,
+  );
 
   /// Completes once the run committing [query] starts is done.
   Future<void> _commitFromCode(String query, {SearchPageFetcher<T>? fetchPage}) =>
@@ -1325,12 +1329,15 @@ final class _Rerun(var FetchTrigger trigger) {
 final class _CommittedSearch<T extends Object>(
   final String query, {
 
-  /// What its search made of [query].
-  required final SearchView view,
+  /// The search it was committed under, which serves it until a kind change lands.
+  required final Search<T> search,
 
   /// Where its pages come from, null for the search's own.
   final SearchPageFetcher<T>? fetchPage,
-});
+}) {
+  /// What [search] made of [query].
+  late final view = search.viewFor(query);
+}
 
 /// The normal-mode stream parked while searching, put back as it was when the query clears.
 final class _NormalSnapshot<T extends Object>({

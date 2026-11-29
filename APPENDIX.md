@@ -137,8 +137,8 @@ checkout without symlinks gets a file holding the path, where the fallback is ha
   empty query runs `fetchPage`, anything else the `AsyncSearch` fetcher, or the one a
   [`search()`](#search-from-code) call passed. Search mode needs both.
 - **Each commit records what its search made of the query,** and search mode is read off the
-  commit, never the live `search:`, which can change kind between commits. A kind that would make
-  something else of the committed query clears it.
+  commit, never the live `search:`, which can change kind between commits. A new kind lands the
+  field's query again, as one commit, and until it does the commit's own search serves its pages.
 - **Why one state:** paging, pull-to-refresh, the end policy and `refresh()` serve both modes, with
   no 2nd state to keep in step. `refresh()` while searching reloads the search.
 - **Cache policy is a pure decision the engine runs.** `actionFor(wasSearching, isSearching)`
