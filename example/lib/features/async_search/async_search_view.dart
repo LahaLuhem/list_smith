@@ -15,8 +15,8 @@ import '/features/core/widgets/event_log_panel.dart';
 import 'async_search_view_model.dart';
 
 /// `ListSmith.async` with an `AsyncSearch`, its `SearchCachePolicy` switching between Keep and
-/// Replace, or a `LocalSearch`. A `ListSmithObserver` streams its events into an `EventLogPanel`, and
-/// `ListSmithController.search` and `endSearch` search from code.
+/// Replace, or a `LocalSearch`, with or without `shouldLoadMore`. A `ListSmithObserver` streams its
+/// events into an `EventLogPanel`, and `ListSmithController.search` and `endSearch` search from code.
 class const AsyncSearchView({super.key}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) => MVVM.builder(
@@ -37,9 +37,11 @@ class const AsyncSearchView({super.key}) extends StatelessWidget {
                 value: shouldFilterLoaded,
                 onChanged: (value) => viewModel.onFilterLoadedToggled(value: value),
               ),
-              // A filter keeps the list, so this one would do nothing.
-              if (!shouldFilterLoaded)
-                ValueListenableBuilder(
+              // A filter keeps the list, so the cache knob only matters while fetching.
+              AnimatedCrossFade(
+                duration: ConstTheme.motionDuration,
+                crossFadeState: shouldFilterLoaded ? .showSecond : .showFirst,
+                firstChild: ValueListenableBuilder(
                   valueListenable: viewModel.shouldKeepCacheListenable,
                   builder: (_, shouldKeepCache, _) => BoolKnob(
                     label: 'Keep list across search',
@@ -51,6 +53,19 @@ class const AsyncSearchView({super.key}) extends StatelessWidget {
                     // coverage:ignore-end
                   ),
                 ),
+                secondChild: ValueListenableBuilder(
+                  valueListenable: viewModel.shouldLoadMoreListenable,
+                  builder: (_, shouldLoadMore, _) => BoolKnob(
+                    label: 'Keep loading while filtering',
+                    subtitle: 'Loads more pages as the matches run out, from the next query',
+                    value: shouldLoadMore,
+                    // Wiring only.
+                    // coverage:ignore-start
+                    onChanged: (value) => viewModel.onLoadMoreToggled(value: value),
+                    // coverage:ignore-end
+                  ),
+                ),
+              ),
             ],
           ),
         ),
@@ -80,32 +95,39 @@ class const AsyncSearchView({super.key}) extends StatelessWidget {
           ],
         ),
       ],
+      footer: [EventLogPanel(events: viewModel.eventsListenable, onClear: viewModel.clearLog)],
       list: TripleValueListenableBuilder(
         firstListenable: viewModel.shouldFilterLoadedListenable,
         secondListenable: viewModel.shouldKeepCacheListenable,
         thirdListenable: viewModel.queryListenable,
         child: const Divider(height: 1),
-        builder: (_, shouldFilterLoaded, shouldKeepCache, query, dividerWidget) => ListSmith.async(
-          fetchPage: PageFetcher(viewModel.fetchPage),
-          itemIdGetter: (item) => item.id,
-          search: shouldFilterLoaded
-              ? LocalSearch<DemoItem>(searchBy: (item, query) => item.matches(query))
-              : AsyncSearch(
-                  fetchPage: SearchPageFetcher(viewModel.searchFetchPage),
-                  cachePolicy: shouldKeepCache
-                      ? const KeepCachePolicy()
-                      : const ReplaceCachePolicy(),
-                ),
-          observer: viewModel.observer,
-          controller: viewModel.controller,
-          query: query,
-          refresh: const PullToRefresh(indicatorBuilder: ConstTheme.platformRefreshIndicator),
-          surfaces: ConstTheme.platformSurfaces,
-          separatorBuilder: (_, _) => dividerWidget!,
-          itemBuilder: (_, item, _) => DemoItemTile(item: item),
-        ),
+        builder: (_, shouldFilterLoaded, shouldKeepCache, query, dividerWidget) =>
+            ValueListenableBuilder(
+              valueListenable: viewModel.shouldLoadMoreListenable,
+              builder: (_, shouldLoadMore, _) => ListSmith.async(
+                fetchPage: PageFetcher(viewModel.fetchPage),
+                itemIdGetter: (item) => item.id,
+                search: shouldFilterLoaded
+                    ? LocalSearch<DemoItem>(
+                        searchBy: (item, query) => item.matches(query),
+                        shouldLoadMore: shouldLoadMore,
+                      )
+                    : AsyncSearch(
+                        fetchPage: SearchPageFetcher(viewModel.searchFetchPage),
+                        cachePolicy: shouldKeepCache
+                            ? const KeepCachePolicy()
+                            : const ReplaceCachePolicy(),
+                      ),
+                observer: viewModel.observer,
+                controller: viewModel.controller,
+                query: query,
+                refresh: const PullToRefresh(indicatorBuilder: ConstTheme.platformRefreshIndicator),
+                surfaces: ConstTheme.platformSurfaces,
+                separatorBuilder: (_, _) => dividerWidget!,
+                itemBuilder: (_, item, _) => DemoItemTile(item: item),
+              ),
+            ),
       ),
-      footer: [EventLogPanel(events: viewModel.eventsListenable, onClear: viewModel.clearLog)],
     ),
   );
 }

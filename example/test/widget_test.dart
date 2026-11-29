@@ -273,8 +273,8 @@ void main() {
       await tester.tap(knobSwitchFinder("Filter what's loaded"));
       await tester.pump();
       await tester.tap(find.text('Look up 13 from code'));
-      // The filter reads on to the feed's end, so let it get there.
-      await drain(tester, frames: 20, step: const Duration(milliseconds: 300));
+      // Zero steps fire the lookup's zero-delay commit, which a bare pump never does.
+      await drain(tester, step: Duration.zero);
 
       check(find.text('Item 13').evaluate()).length.equals(1);
       check(find.text('Item 1').evaluate()).isEmpty;

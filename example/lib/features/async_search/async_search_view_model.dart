@@ -17,6 +17,7 @@ final class AsyncSearchViewModel() extends ViewModel with SearchQueryMixin, Fail
   final _repository = DemoRepository();
   final _shouldKeepCacheNotifier = ValueNotifier(false);
   final _shouldFilterLoadedNotifier = ValueNotifier(false);
+  final _shouldLoadMoreNotifier = ValueNotifier(false);
   final _eventsNotifier = ListNotifier<String>();
 
   late final observer = _EventLogObserver(_record);
@@ -32,6 +33,8 @@ final class AsyncSearchViewModel() extends ViewModel with SearchQueryMixin, Fail
   ValueListenable<bool> get shouldKeepCacheListenable => _shouldKeepCacheNotifier;
 
   ValueListenable<bool> get shouldFilterLoadedListenable => _shouldFilterLoadedNotifier;
+
+  ValueListenable<bool> get shouldLoadMoreListenable => _shouldLoadMoreNotifier;
 
   ValueListenable<List<String>> get eventsListenable => _eventsNotifier;
 
@@ -53,7 +56,14 @@ final class AsyncSearchViewModel() extends ViewModel with SearchQueryMixin, Fail
   // ignore: use_setters_to_change_properties
   void onFilterLoadedToggled({required bool value}) => _shouldFilterLoadedNotifier.value = value;
 
-  /// A scan stand-in: no wait, and its own endpoint, unless filtering, which fetches nothing.
+  // Wiring only.
+  // coverage:ignore-start
+  // Torn off as an onChanged callback, so it can't be a setter.
+  // ignore: use_setters_to_change_properties
+  void onLoadMoreToggled({required bool value}) => _shouldLoadMoreNotifier.value = value;
+  // coverage:ignore-end
+
+  /// A scan stand-in: no wait, and its own endpoint, unless filtering, which takes none.
   Future<void> onLookUpPressed() => controller.search(
     scannedCode,
     fetchPage: _shouldFilterLoadedNotifier.value ? null : _lookUpFetcher,
@@ -73,6 +83,7 @@ final class AsyncSearchViewModel() extends ViewModel with SearchQueryMixin, Fail
   void dispose() {
     _shouldKeepCacheNotifier.dispose();
     _shouldFilterLoadedNotifier.dispose();
+    _shouldLoadMoreNotifier.dispose();
     _eventsNotifier.dispose();
 
     super.dispose();
