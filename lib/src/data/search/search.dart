@@ -7,5 +7,6 @@ export 'models/search_cache_policy.dart';
 export 'models/search_page_fetcher.dart';
 export 'models/search_page_request.dart';
 export 'models/sync_search_predicates.dart';
+export 'models/whole_feed_behaviour.dart';
 export 'typedefs/sync_search_predicate.dart';
 export 'utils/sync_search_resolver.dart';

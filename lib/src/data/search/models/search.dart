@@ -5,6 +5,7 @@ library;
 import '../typedefs/sync_search_predicate.dart';
 import 'search_cache_policy.dart';
 import 'search_page_fetcher.dart';
+import 'whole_feed_behaviour.dart';
 
 part 'searches/async_search.dart';
 part 'searches/local_search.dart';

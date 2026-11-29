@@ -18,6 +18,10 @@ final class const AsyncSearch<T extends Object>({
   /// Minimum trimmed query length before a search runs. Below it the query counts as empty. A
   /// [ListSmithController.search] call can pass its own.
   final int minSearchLength = 0,
+
+  /// What a query does once the list holds its whole feed. [FetchResults] (the default) fetches
+  /// anyway, [FilterLoaded] filters the rows held, with no request.
+  final WholeFeedBehaviour<T> wholeFeedBehaviour = const FetchResults(),
 }) extends Search<T> {
   /// Creates it.
   this;
@@ -27,6 +31,7 @@ final class const AsyncSearch<T extends Object>({
       'AsyncSearch('
       'cachePolicy: $cachePolicy, '
       'searchDebounce: $searchDebounce, '
-      'minSearchLength: $minSearchLength'
+      'minSearchLength: $minSearchLength, '
+      'wholeFeedBehaviour: $wholeFeedBehaviour'
       ')';
 }

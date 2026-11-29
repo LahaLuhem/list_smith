@@ -345,6 +345,10 @@ final class Pager<T extends Object>({
     return !source.endPolicy.hasReachedEnd(endContext) && !signalKind.endsList(_lastPageSignal);
   }
 
+  /// Whether [state] holds every row: ended where the data does, not at a page cap.
+  bool isWhole(PagingState<T> state) =>
+      !state.hasNextPage && sourceGetter().endPolicy.stopsAtDataEnd;
+
   /// Restarts the stream: invalidates in-flight writes, clears the end signal so a signal policy can't
   /// read the old stream's last one, and fetches the new 1st page, which reports [trigger]. Completes
   /// with that page's failure, if any.

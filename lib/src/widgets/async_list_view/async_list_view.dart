@@ -172,7 +172,9 @@ class _AsyncListViewState<T extends Object>()
       widget.controller?.attach(this);
     }
     final committedSearch = _searchSession.committedSearchNotifier.value;
-    if (widget.source.search.displayKindFor(committedSearch.query) != committedSearch.displayKind) {
+    // Each kind's own route, since a new wholeFeedBehaviour waits for the next commit.
+    if (widget.source.search.displayKindFor(committedSearch.query, isFeedWhole: false) !=
+        committedSearch.search.displayKindFor(committedSearch.query, isFeedWhole: false)) {
       // The search changed kind under the query, so the field's lands again under the new one.
       unawaited(_searchSession.landOnField());
     } else if (widget.query != oldWidget.query) {

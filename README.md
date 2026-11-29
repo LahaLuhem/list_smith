@@ -579,6 +579,7 @@ Pass a `search`, picked by who does the matching and what it asks your server fo
 | Search                              | Matches with                              | Asks your server for                   | Reach for it when                                                   |
 |-------------------------------------|-------------------------------------------|----------------------------------------|---------------------------------------------------------------------|
 | `AsyncSearch`                       | your server, a page of results at a time  | the query's results                    | your server can search                                              |
+| `AsyncSearch` + `FilterLoaded`      | your server, or a predicate once whole    | results, until the feed is whole       | your server can search, and a feed is often loaded whole            |
 | `LocalSearch`                       | a predicate, over the rows the list holds | nothing while a query is in            | you filter what's loaded, or your endpoint sends everything at once |
 | `LocalSearch(shouldLoadMore: true)` | the same                                  | the feed's next pages, never the query | your feed is paged and can't search, and you want every match       |
 
@@ -618,6 +619,30 @@ Except:
 
 Dropping `search` mid-search lands like clearing the query. For a fresh feed instead, call
 `reset()` right after.
+
+</details>
+
+<details>
+<summary><b>Filtering instead, once the whole feed is in</b></summary>
+
+Once the list holds every row, read to where your data ends, `FilterLoaded` answers a query from
+those rows: no request, no loader, offline too. Until then the query goes to your server.
+
+```dart
+search: AsyncSearch(
+  fetchPage: mySearchFetcher,
+  wholeFeedBehaviour: FilterLoaded(searchBy: SyncSearchPredicates.fields([(item) => item.title])),
+),
+```
+
+- **Match as your server does.** Which one answers depends on how much is loaded, and a filter also
+  matches drafts and edits, which results don't.
+- **Short feeds get there by themselves.** A feed that fits the screen is whole once its end is
+  read, a longer one after a scroll to its end. `hasMore: false` ends the read at once.
+- **Reloading from page 0 starts over.** After a default pull, `reset()`, or clearing a fetched
+  search under `ReplaceCachePolicy`, queries go to your server until the feed is whole again.
+- **`search()` routes like typing,** except one passing its own `fetchPage`, which always asks it.
+- **`searchDebounce` still applies,** so lower it if your feeds are mostly short.
 
 </details>
 
@@ -830,10 +855,11 @@ ListSmith.async(
 
 Override only what you need, and the rest cost nothing: `onPageLoaded`, `onError`, `onReload`,
 `onQueryCommitted`, `onSearchModeChanged`. `onReload` carries the trigger its pages will report,
-before the 1st is asked for. Search mode means a search's fetched results, so a `LocalSearch`
-filter fires only `onQueryCommitted`. In a hurry? `LoggingListSmithObserver()` sends every event to
-`dart:developer`, so it shows in DevTools and stays `avoid_print`-clean. Callbacks run
-synchronously while a page loads, so keep them light ([cost](#performance)).
+before the 1st is asked for. Search mode means a search's fetched results, so a filter, from a
+`LocalSearch` or `FilterLoaded`, fires only `onQueryCommitted`. In a hurry?
+`LoggingListSmithObserver()` sends every event to `dart:developer`, so it shows in DevTools and
+stays `avoid_print`-clean. Callbacks run synchronously while a page loads, so keep them light
+([cost](#performance)).
 
 Observers are async-only, since a `.sync` list has no fetch or refresh to watch, and you already
 hold its query.

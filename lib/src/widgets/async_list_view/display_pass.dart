@@ -172,10 +172,7 @@ final class DisplayPass<T extends Object>({
       acceptsNewItems: !isSearchMode, // only the server knows what matches the query
       sortedPlacement: comparator == null
           ? null
-          : (
-              comparator: comparator,
-              mayHaveRowsAfter: pagingState.hasNextPage || !source.endPolicy.stopsAtDataEnd,
-            ),
+          : (comparator: comparator, mayHaveRowsAfter: !pager.isWhole(pagingState)),
     );
 
     return (pagingState: pagingState.copyWith(pages: displayPages), shownIds: shownIds);
