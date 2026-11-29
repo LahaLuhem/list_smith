@@ -31,7 +31,7 @@ final class _WrappingOverhead(final int pageCount) extends BenchmarkBase {
 
   @override
   void run() {
-    // Mirrors _nextPageIndex.
+    // Mirrors Pager.hasMoreAfter.
     final pageItemCounts = UnmodifiableListView(_pages.map((page) => page.items.length));
     final context = EndContext(pageItemCounts: pageItemCounts, pageSize: _itemsPerPage);
     lastKey = _endPolicy.hasReachedEnd(context) ? -1 : _pages.length;

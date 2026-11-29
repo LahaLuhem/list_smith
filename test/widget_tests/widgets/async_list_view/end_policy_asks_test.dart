@@ -50,7 +50,7 @@ void main() {
       check(callCountsPerUpdate).every(.it()..equals(0));
     });
 
-    scenarioWidgets('an edit asks once', (tester) async {
+    scenarioWidgets('an edit asks nothing', (tester) async {
       final controller = ListSmithController<int>();
       final countingPolicy = await _pumpCounting(
         tester,
@@ -60,10 +60,11 @@ void main() {
       );
       final callCountBefore = countingPolicy.callCount;
 
-      controller.upsert(5);
+      controller.upsert(40);
       await drain(tester, frames: 10);
 
-      check(countingPolicy.callCount - callCountBefore).equals(1);
+      check(find.text('item 40').evaluate()).length.equals(1);
+      check(countingPolicy.callCount - callCountBefore).equals(0);
     });
   });
 }
