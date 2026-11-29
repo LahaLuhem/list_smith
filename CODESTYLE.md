@@ -72,7 +72,7 @@ The `dynamic` and `print()` bans are [hard rules](.ai/AGENTS.md#hard-rules), not
   `req`, `ctx`, `tmp`. Protocol and platform initialisms (HTTP, iOS) stay, and so do the genre
   conventions: `i` / `j` counters, `e` in `catch (e)`, `(a, b)` in comparators, `x` / `y`.
 - **A name ends in its type,** fields included, since nothing else shows an inferred type:
-  `pageResult`, `_pagingStateNotifier`. A role goes in front (`firstLoadHoldCompleter`), a plural
+  `pageResult`, `pagingStateNotifier`. A role goes in front (`firstLoadHoldCompleter`), a plural
   covers a collection, and `Data`, `Info` or `Result` say nothing. A public parameter keeps its API
   name (`fetchPage`), and a callback parameter stays one word (`value`, `query`).
 - **A boolean reads as a question:** `isMoreAvailable`, `didFail`, `hasHeader`. A Flutter mirror
@@ -98,13 +98,16 @@ The `dynamic` and `print()` bans are [hard rules](.ai/AGENTS.md#hard-rules), not
 - **`widgets/`** is every widget, the neutral defaults under `widgets/defaults/`.
 - **`utils/`** is what no single feature owns.
 
-Two placements earn a rule:
+3 placements earn a rule:
 
 - **A typedef with one home type lives in its file.** Only a standalone one gets `typedefs/`. A
   callable class (`PageFetcher`) is a model.
 - **A resolver is an unexported extension,** `<feature>/extensions/<thing>_resolver_extension.dart`,
   or a pure function in `utils/` (`resolveSyncSearch`). The public type stays pure data, and the
   decision tests without a widget ([why](APPENDIX.md#src-directory-layout)).
+- **A widget doing several jobs gets a folder of its name,** each job a plain class beside it that
+  the `State` wires up, like `widgets/async_list_view/`. Split by job, not into `part`s, which share
+  every private.
 
 ---
 
@@ -115,10 +118,10 @@ Two placements earn a rule:
 from `lib/` and marks the cross-feature ones:
 
 ```dart
-// in widgets/async_list_view.dart
+// in widgets/async_list_view/search_session.dart
 import '/src/data/pagination/pagination.dart'; // other feature: its barrel
 import '/src/utils/query_debouncer.dart';      // other area: the file
-import 'paged_view.dart';                      // same folder: relative
+import 'pager.dart';                           // same folder: relative
 ```
 
 A feature never imports its own barrel, which loops back. Tests take barrels too
@@ -174,6 +177,8 @@ with `/features/…`.
   (`@visibleForTesting`) shows up. A method the
   [Code Complexity plugin](https://github.com/nikolaikopernik/code-complexity-plugin) scores over
   100% splits into its decisions instead, like `RenderScrollAnchor.performLayout`.
+- **~400 lines is a symptom, not a limit.** A file that long usually holds several jobs, like
+  `AsyncListView`'s `State` before `widgets/async_list_view/`. Fix the structure, never trim to fit.
 - **Members stay private.** One another library needs takes `@internal`, or `@visibleForTesting` if
   only tests do. A package-only type takes `@internal` itself, and a member no subclass may
   override takes `@nonVirtual`.
@@ -193,7 +198,7 @@ drops in without touching the engine, and each one unit-tests alone.
 - A decision takes a data context and returns a value: `shouldAdvance(EmptyPageContext)`. The
   context is exported.
 - An effect takes a capability context and returns a `Future`: `Reload.run(ReloadContext)`. That
-  context stays unexported, since its hooks (`fetch`, `commit`, `reset`) are the engine's.
+  context stays unexported, since its hooks (`fetch`, `commit`) are the engine's.
 
 ```dart
 // bad: the engine knows the variants
@@ -203,8 +208,8 @@ if (onEmptyPage is AdvanceToFirstNonEmpty) { /* advance logic lives here */ }
 if (onEmptyPage.shouldAdvance(EmptyPageContext(/* … */))) { /* just act */ }
 ```
 
-The one engine-side `switch` is tree assembly: whether `Refresh` wraps the subtree in
-`RefreshBinding`.
+A `switch` on a variant is fine to build the tree (whether `Refresh` wraps the subtree in
+`RefreshBinding`) or read its fields, never to decide.
 
 <a id="patterns-controller-contract"></a>
 ### A consumer handle carries intents, never engine state
@@ -553,7 +558,8 @@ Tests split by kind under `test/` (`unit_tests/`, `widget_tests/`), each kind mi
 - **A scenario goes with the file that owns the rule it pins,** so a suite spanning files splits
   along them.
 - **A library too big for one file gets a folder of its name,** one file per behaviour, like
-  `widgets/async_list_view/`.
+  `widgets/async_list_view/`. What 2 of those files share goes in a `<suite>_fixtures.dart` beside
+  them, and a helper only 1 uses stays private to it.
 - **A rule all value types share gets one file of its own,** like `data/to_string_test.dart`, which
   finds the types it covers by reading `lib/src`.
 
