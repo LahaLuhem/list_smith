@@ -509,7 +509,7 @@ class _AsyncListViewState<T extends Object>()
 
     // Only edits read it, so an inline grouping keeps de-dup cached.
     final editGrouping = _editStoreNotifier.isEmpty ? null : widget.grouping;
-    // Not keyed on the filter's predicate, so an inline one waits for the next commit or data change.
+    // Not keyed on the filter, so a new one waits for the next commit or data change.
     final committedSearch = _committedSearchNotifier.value;
     final displayMemo = _displayMemo;
     if (displayMemo != null &&
@@ -523,12 +523,12 @@ class _AsyncListViewState<T extends Object>()
     final editedDisplay = _editStoreNotifier.isEmpty
         ? _dedupedDisplay(pagingState)
         : _editedDisplay(pagingState, pages, isSearchMode: committedSearch.view.isResults);
-    final filterPredicate = committedSearch.view != .filtered
+    final filter = committedSearch.view != .filtered
         ? null
-        : widget.source.search.filterPredicate ?? committedSearch.search.filterPredicate;
-    final display = filterPredicate == null
+        : widget.source.search.filter ?? committedSearch.search.filter;
+    final display = filter == null
         ? editedDisplay
-        : _filteredDisplay(editedDisplay, filterPredicate, committedSearch.query);
+        : _filteredDisplay(editedDisplay, filter, committedSearch.query);
     _displayMemo = (
       raw: pagingState,
       editStamp: _editStoreNotifier.value,
@@ -572,22 +572,25 @@ class _AsyncListViewState<T extends Object>()
     return (pagingState: pagingState.copyWith(pages: displayPages), shownIds: shownIds);
   }
 
-  /// [display] keeping the rows [filterPredicate] matches to [query].
+  /// [display] keeping the rows [filter] matches to [query].
   _Display<T> _filteredDisplay(
     _Display<T> display,
-    SyncSearchPredicate<T> filterPredicate,
+    ({SyncSearchPredicate<T> predicate, bool holdsPaging}) filter,
     String query,
   ) {
+    final (:predicate, :holdsPaging) = filter;
     final itemIdGetter = widget.source.itemIdGetter;
     final shownIds = <Object>{};
+    final filteredState = display.pagingState.filterItems((item) {
+      final isMatch = predicate(item, query);
+      if (isMatch) shownIds.add(itemIdGetter(item));
+
+      return isMatch;
+    });
 
     return (
-      pagingState: display.pagingState.filterItems((item) {
-        final isMatch = filterPredicate(item, query);
-        if (isMatch) shownIds.add(itemIdGetter(item));
-
-        return isMatch;
-      }),
+      // Ended at what's loaded, so no row near the end asks for more and the end footer shows.
+      pagingState: holdsPaging ? filteredState.copyWith(hasNextPage: false) : filteredState,
       shownIds: shownIds,
     );
   }
@@ -619,7 +622,8 @@ class _AsyncListViewState<T extends Object>()
   }
 
   /// Whether to page past an empty screen. Emptiness comes off what the user sees, more-available off
-  /// the raw pages. Gates both the auto-fetch and the loading surface, so the two can't disagree.
+  /// the raw pages unless what shows has ended. Gates both the auto-fetch and the loading surface, so
+  /// the two can't disagree.
   bool _shouldAdvancePastEmpty(PagingState<T> state) {
     final display = _displayFor(state);
     final advancePastEmptyMemo = _advancePastEmptyMemo;
@@ -629,7 +633,7 @@ class _AsyncListViewState<T extends Object>()
 
     // No page yet isn't an empty list.
     final isEmpty = state.pages != null && display.shownIds.isEmpty;
-    final isMoreAvailable = _nextPageIndex(state.pages) != null;
+    final isMoreAvailable = display.pagingState.hasNextPage && _nextPageIndex(state.pages) != null;
     final shouldAdvance =
         // The user emptied it, not the server, so there's more to show.
         (isEmpty && state.flattenItems().isNotEmpty && isMoreAvailable) ||
@@ -659,7 +663,7 @@ class _AsyncListViewState<T extends Object>()
     if (!wasSearching && !isSearching) {
       // The feed stays, so nothing parks, restores or reloads.
       widget.observer?.onQueryCommitted(query);
-      // Nothing else hears a filter change, and one that empties the screen pages on.
+      // Nothing else hears a filter change, and the screen it leaves may need the next page.
       _maybeAdvancePastEmptyPage();
 
       return null;

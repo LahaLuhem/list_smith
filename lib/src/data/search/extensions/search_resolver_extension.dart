@@ -46,9 +46,13 @@ extension SearchResolverExtension<T extends Object> on Search<T> {
     LocalSearch() || NoSearch() => null,
   };
 
-  /// What this search filters the rows it holds by, null for one that filters none.
-  SyncSearchPredicate<T>? get filterPredicate => switch (this) {
-    LocalSearch<T>(:final searchBy) => searchBy,
+  /// What this search filters the rows it holds by, and whether the list loads no more pages under
+  /// that filter. Null for one that filters none.
+  ({SyncSearchPredicate<T> predicate, bool holdsPaging})? get filter => switch (this) {
+    LocalSearch<T>(:final searchBy, :final shouldLoadMore) => (
+      predicate: searchBy,
+      holdsPaging: !shouldLoadMore,
+    ),
     AsyncSearch() || NoSearch() => null,
   };
 }
