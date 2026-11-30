@@ -1,6 +1,6 @@
 # Benchmark results
 
-Captured **2026-11-05** against `2.0.1` at `9f468de, 0205ecc` on Dart SDK 3.13.7, UI scenarios on Android, iOS. N=10 iterations.
+Captured **2026-11-05** against `2.2.0, 2.0.1` at `7c8093b, 9f468de, 0205ecc` on Dart SDK 3.14.0, 3.13.7, UI scenarios on Android, iOS. N=10 iterations.
 
 > Per-device measurements, reflecting each device's CPU, GPU, GC, OS scheduler and thermal state. Yours WILL differ, so capture your own baseline before measuring a delta.
 
@@ -14,10 +14,10 @@ The headline finding. list_smith invokes your observer *synchronously* on the pa
 | Android | 25 | 54.1 | 29.1 | 10 |
 | Android | 50 | 70.4 | 20.4 | 10 |
 | Android | 100 | 127.9 | 27.9 | 10 |
-| iOS | 0 | 18.1 | 18.1 | 10 |
+| iOS | 0 | 17.9 | 17.9 | 10 |
 | iOS | 25 | 50.7 | 25.7 | 10 |
-| iOS | 50 | 67.1 | 17.1 | 10 |
-| iOS | 100 | 117.6 | 17.6 | 10 |
+| iOS | 50 | 67.0 | 17.0 | 10 |
+| iOS | 100 | 117.7 | 17.7 | 10 |
 
 
 ![Render latency vs observer delay](observer_latency.png)
@@ -28,9 +28,9 @@ From the `sync_search_scaling` micro (AOT, `benchmark_harness`). `SyncListView` 
 
 | List size | N | Median (us) | IQR (us) | Median (ms) |
 |---:|---:|---:|---:|---:|
-| 1,000 | 10 | 379.64 | 8.42 | 0.38 |
-| 10,000 | 10 | 4,022 | 167.93 | 4.02 |
-| 100,000 | 10 | 41,793 | 900.06 | 41.79 |
+| 1,000 | 10 | 401.23 | 0.773 | 0.40 |
+| 10,000 | 10 | 4,251 | 5.92 | 4.25 |
+| 100,000 | 10 | 44,944 | 165.31 | 44.94 |
 
 
 ![Sync-search scaling](sync_search_scaling.png)
@@ -41,9 +41,9 @@ From the `bucket_by_group_scaling` micro (AOT, `benchmark_harness`). Sync groupi
 
 | List size | N | Median (us) | IQR (us) | Median (ms) |
 |---:|---:|---:|---:|---:|
-| 1,000 | 10 | 232.95 | 2.63 | 0.23 |
-| 10,000 | 10 | 2,407 | 43.88 | 2.41 |
-| 100,000 | 10 | 26,489 | 605.96 | 26.49 |
+| 1,000 | 10 | 241.52 | 1.57 | 0.24 |
+| 10,000 | 10 | 2,459 | 8.19 | 2.46 |
+| 100,000 | 10 | 26,579 | 77.08 | 26.58 |
 
 
 ![Sync grouping scaling](bucket_by_group_scaling.png)
@@ -54,9 +54,9 @@ From the `dedup_scaling` micro (AOT, `benchmark_harness`). The async list de-dup
 
 | Loaded items | N | Median (us) | IQR (us) | Median (ms) |
 |---:|---:|---:|---:|---:|
-| 1,000 | 10 | 301.64 | 25.31 | 0.30 |
-| 10,000 | 10 | 3,374 | 90.99 | 3.37 |
-| 100,000 | 10 | 40,117 | 2,583 | 40.12 |
+| 1,000 | 10 | 307.74 | 11.90 | 0.31 |
+| 10,000 | 10 | 3,485 | 376.22 | 3.49 |
+| 100,000 | 10 | 41,467 | 4,815 | 41.47 |
 
 
 ![De-dup scaling](dedup_scaling.png)
@@ -68,9 +68,9 @@ Confirms the bookkeeping costs ~nothing. `observer_dispatch` is one no-op observ
 | Micro | Metric | Median (us) |
 |---|---|---:|
 | `observer_dispatch` | us / dispatch | 0.011 |
-| `wrapping_overhead` (1 page) | us / key | 0.171 |
-| `wrapping_overhead` (10 pages) | us / key | 0.169 |
-| `wrapping_overhead` (100 pages) | us / key | 0.170 |
+| `wrapping_overhead` (1 page) | us / key | 0.167 |
+| `wrapping_overhead` (10 pages) | us / key | 0.166 |
+| `wrapping_overhead` (100 pages) | us / key | 0.166 |
 
 ## UI scenarios: per-frame build cost
 
@@ -78,24 +78,25 @@ From the profile-mode `integration_test` scenarios, real frames on one device pe
 
 | Scenario | Platform | Frames | Avg build (ms) | Worst build (ms) | p99 build (ms) | Missed |
 |---|---|---:|---:|---:|---:|---:|
+| `async_search` | iOS | 1820 | 0.62 | 5.77 | 3.74 | 0 |
 | `bare_listview` | Android | 610 | 1.23 | 5.14 | 2.88 | 0 |
-| `bare_listview` | iOS | 610 | 0.71 | 1.47 | 1.35 | 0 |
+| `bare_listview` | iOS | 610 | 0.71 | 1.43 | 1.33 | 0 |
 | `cri_refresh` | Android | 849 | 0.89 | 6.73 | 2.79 | 0 |
-| `cri_refresh` | iOS | 849 | 0.36 | 1.72 | 1.49 | 0 |
+| `cri_refresh` | iOS | 849 | 0.34 | 2.11 | 1.42 | 0 |
 | `edit_transitions_fade` | Android | 500 | 1.17 | 9.52 | 9.05 | 0 |
-| `edit_transitions_fade` | iOS | 500 | 0.30 | 1.97 | 1.78 | 0 |
+| `edit_transitions_fade` | iOS | 500 | 0.29 | 1.86 | 1.67 | 0 |
 | `edit_transitions_none` | Android | 500 | 1.06 | 11.90 | 9.32 | 0 |
-| `edit_transitions_none` | iOS | 500 | 0.26 | 2.12 | 1.85 | 0 |
+| `edit_transitions_none` | iOS | 500 | 0.26 | 3.50 | 1.86 | 0 |
 | `edit_transitions_size` | Android | 500 | 1.16 | 8.86 | 8.49 | 0 |
-| `edit_transitions_size` | iOS | 500 | 0.39 | 1.75 | 1.64 | 0 |
+| `edit_transitions_size` | iOS | 500 | 0.39 | 1.69 | 1.57 | 0 |
 | `edit_transitions_size_scrolled` | Android | 500 | 1.04 | 9.12 | 7.34 | 0 |
-| `edit_transitions_size_scrolled` | iOS | 500 | 0.34 | 2.01 | 1.69 | 0 |
+| `edit_transitions_size_scrolled` | iOS | 500 | 0.34 | 1.73 | 1.65 | 0 |
 | `edit_transitions_slide` | Android | 500 | 1.19 | 9.83 | 8.07 | 0 |
-| `edit_transitions_slide` | iOS | 500 | 0.33 | 1.92 | 1.81 | 0 |
+| `edit_transitions_slide` | iOS | 500 | 0.32 | 1.93 | 1.74 | 0 |
 | `isp_scroll` | Android | 609 | 1.32 | 6.61 | 3.99 | 0 |
-| `isp_scroll` | iOS | 610 | 0.74 | 2.23 | 1.82 | 0 |
+| `isp_scroll` | iOS | 610 | 0.74 | 2.16 | 1.80 | 0 |
 | `sync_scroll` | Android | 609 | 1.30 | 4.93 | 3.20 | 0 |
-| `sync_scroll` | iOS | 610 | 0.72 | 2.39 | 1.35 | 0 |
+| `sync_scroll` | iOS | 610 | 0.71 | 1.54 | 1.36 | 0 |
 
 
 ![Per-frame build cost](frame_costs.png)
@@ -106,24 +107,25 @@ The same frames on the raster thread, which draws what the build produced. `miss
 
 | Scenario | Platform | Frames | Avg raster (ms) | Worst raster (ms) | p99 raster (ms) | Missed |
 |---|---|---:|---:|---:|---:|---:|
+| `async_search` | iOS | 1820 | 0.59 | 2.33 | 0.97 | 0 |
 | `bare_listview` | Android | 610 | 2.37 | 6.22 | 3.23 | 0 |
-| `bare_listview` | iOS | 610 | 0.61 | 1.26 | 1.09 | 0 |
+| `bare_listview` | iOS | 610 | 0.62 | 1.48 | 1.14 | 0 |
 | `cri_refresh` | Android | 849 | 2.43 | 8.73 | 4.20 | 0 |
-| `cri_refresh` | iOS | 849 | 0.63 | 56.52 | 0.72 | 1 |
+| `cri_refresh` | iOS | 849 | 0.62 | 56.91 | 0.72 | 1 |
 | `edit_transitions_fade` | Android | 500 | 2.71 | 7.09 | 4.43 | 0 |
-| `edit_transitions_fade` | iOS | 500 | 0.74 | 57.95 | 0.98 | 1 |
+| `edit_transitions_fade` | iOS | 500 | 0.69 | 28.28 | 0.92 | 1 |
 | `edit_transitions_none` | Android | 500 | 2.53 | 5.14 | 3.69 | 0 |
-| `edit_transitions_none` | iOS | 500 | 0.59 | 1.53 | 1.13 | 0 |
+| `edit_transitions_none` | iOS | 500 | 0.61 | 11.32 | 1.08 | 0 |
 | `edit_transitions_size` | Android | 500 | 2.67 | 6.30 | 4.47 | 0 |
-| `edit_transitions_size` | iOS | 500 | 0.58 | 0.96 | 0.73 | 0 |
+| `edit_transitions_size` | iOS | 500 | 0.58 | 0.96 | 0.74 | 0 |
 | `edit_transitions_size_scrolled` | Android | 500 | 2.48 | 6.77 | 3.62 | 0 |
-| `edit_transitions_size_scrolled` | iOS | 500 | 0.59 | 1.01 | 0.73 | 0 |
+| `edit_transitions_size_scrolled` | iOS | 500 | 0.59 | 1.03 | 0.76 | 0 |
 | `edit_transitions_slide` | Android | 500 | 2.47 | 6.97 | 3.83 | 0 |
-| `edit_transitions_slide` | iOS | 500 | 0.60 | 2.00 | 1.17 | 0 |
+| `edit_transitions_slide` | iOS | 500 | 0.60 | 1.76 | 1.15 | 0 |
 | `isp_scroll` | Android | 609 | 2.61 | 6.52 | 4.02 | 0 |
-| `isp_scroll` | iOS | 610 | 0.61 | 1.25 | 1.12 | 0 |
+| `isp_scroll` | iOS | 610 | 0.60 | 1.48 | 1.12 | 0 |
 | `sync_scroll` | Android | 609 | 2.45 | 5.76 | 3.95 | 0 |
-| `sync_scroll` | iOS | 610 | 0.62 | 1.26 | 1.11 | 0 |
+| `sync_scroll` | iOS | 610 | 0.61 | 1.25 | 1.06 | 0 |
 
 
 ![Per-frame raster cost](frame_raster_costs.png)

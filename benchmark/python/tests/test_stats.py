@@ -42,6 +42,7 @@ _SCENARIO_PIVOTS: dict[str, str] = {
     "bucket_by_group_scaling": "list_size",
     "first_of_each_id_scaling": "list_size",
     "dedup_scaling": "item_count",
+    "local_filter_scaling": "item_count",
     "edit_layer_scaling": "item_count",
     "row_lookup_scaling": "item_count",
     "group_headers_scaling": "item_count",

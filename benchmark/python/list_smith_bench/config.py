@@ -54,6 +54,7 @@ MULTI_RECORD_SCENARIOS: Final[frozenset[str]] = frozenset(
         "first_of_each_id_scaling",
         "group_headers_scaling",
         "dedup_scaling",
+        "local_filter_scaling",
         "edit_layer_scaling",
         "row_lookup_scaling",
         "wrapping_overhead",
