@@ -2,6 +2,7 @@
 ### Added
 - \[#141\] `reloadErrorBuilder` on `AsyncListSurfaces` builds the error a failed reload shows above the rows it kept
 - \[#139\] `LocalSearch` filters the rows an async list holds
+- \[#145\] `AsyncSearch(wholeFeedBehaviour: FilterLoaded(...))` filters the rows an async list holds once its feed is loaded to the end, instead of asking the server
 
 ### Changed
 - Require Flutter 3.50 and Dart 3.14
