@@ -34,9 +34,6 @@ jobs:
     runs-on: ubuntu-latest
     permissions: {}
     steps:
-      - env:
-          RESULTS: analyze=${{ needs.analyze.result }}
-        run: echo "$RESULTS"
-      - name: Fail if any upstream job failed or was cancelled
-        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
-        run: exit 1
+      - uses: LahaLuhem/dartender/actions/gate@main
+        with:
+          needs: ${{ toJSON(needs) }}
