@@ -1,0 +1,17 @@
+# Written by dartender's scripts/setup/callers.sh, whose next run undoes hand edits.
+name: Auto-merge
+
+on:
+  # Dependabot's runs on pull_request get none of the repo's secrets.
+  pull_request_target:
+    branches: [main]
+
+jobs:
+  auto-merge:
+    uses: LahaLuhem/dartender/.github/workflows/auto-merge.yml@main
+    permissions: {}
+    # The changelog App's, whose merges start runs on the default branch.
+    with:
+      app-id: ${{ vars.APP_ID }}
+    secrets:
+      app-private-key: ${{ secrets.APP_PRIVATE_KEY }}

@@ -18,10 +18,10 @@ jobs:
   # CI first, since Flutter and dartender may have moved on since the last PR passed it.
   ci:
     uses: ./.github/workflows/ci.yml
-    # What its Auto-merge job asks for. A run whose caller grants less won't start.
+    # What its Plan job asks for. A run whose caller grants less won't start.
     permissions:
-      contents: write
-      pull-requests: write
+      contents: read
+      pull-requests: read
 
   release:
     needs: ci

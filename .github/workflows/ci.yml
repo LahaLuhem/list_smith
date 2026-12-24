@@ -18,10 +18,10 @@ jobs:
   # The required check, ci / ok, takes its name from this job.
   ci:
     uses: LahaLuhem/dartender/.github/workflows/ci.yml@main
-    # What its Auto-merge job asks for. A run whose caller grants less won't start.
+    # What its Plan job asks for. A run whose caller grants less won't start.
     permissions:
-      contents: write
-      pull-requests: write
+      contents: read
+      pull-requests: read
     with:
       coveralls: true
       min-coverage: 95
