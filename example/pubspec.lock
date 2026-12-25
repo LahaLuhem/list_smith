@@ -61,10 +61,10 @@ packages:
     dependency: "direct main"
     description:
       name: cupertino_ui
-      sha256: c3eaf7f5bdfee36deb0b14a4cbf7602f1b6b8d8b8576b81f38fc08c25881c94c
+      sha256: "97e193a476a8aae209594f9378dfffe4912ab9a4fe9616a8caacdcb788a8133f"
       url: "https://pub.dev"
     source: hosted
-    version: "1.1.7"
+    version: "1.1.8"
   custom_refresh_indicator:
     dependency: transitive
     description:
@@ -82,6 +82,14 @@ packages:
       url: "https://github.com/LahaLuhem/dartender.git"
     source: git
     version: "0.0.0"
+  diffutil_dart:
+    dependency: transitive
+    description:
+      name: diffutil_dart
+      sha256: "794bf169096770b6ba60da12c6480116dfefa891c19fc4518ec80ad516f69bb9"
+      url: "https://pub.dev"
+    source: hosted
+    version: "5.0.0"
   fake_async:
     dependency: transitive
     description:
@@ -212,10 +220,10 @@ packages:
     dependency: "direct main"
     description:
       name: material_ui
-      sha256: a6b19012df437a356cbc01f8ea22a105e07194c47c9a6009da0032a0ce35c4ab
+      sha256: "78e38fa3f51c5210da9f4880a5ced6104286d03bec9852bc36339f204e80c626"
       url: "https://pub.dev"
     source: hosted
-    version: "1.11.1"
+    version: "1.14.0"
   meta:
     dependency: transitive
     description:
@@ -284,10 +292,10 @@ packages:
     dependency: "direct main"
     description:
       name: platform_adaptive_widgets
-      sha256: "9bde0b37787e5c778896f3799f0badcfa695dfda53a425e8af12519a6b7d65f9"
+      sha256: b45939b2b82fbc3fcd5832d8c89c7bb1e3648e0f7d18e2be48ebf2b4e4141ac4
       url: "https://pub.dev"
     source: hosted
-    version: "3.2.0"
+    version: "3.3.0"
   platform_icons:
     dependency: "direct main"
     description:
@@ -337,10 +345,10 @@ packages:
     dependency: transitive
     description:
       name: smooth_sheets
-      sha256: eca93e7f2c8967728f678f7daf22b094bbcab1cf1cfb8e895c6a67aae97caab8
+      sha256: cdaf11bddac1e756a33bd5b5317fa0548cd6344ed2243d1541ac23b9ad1efd43
       url: "https://pub.dev"
     source: hosted
-    version: "1.3.2"
+    version: "1.4.0"
   source_span:
     dependency: transitive
     description:
