@@ -1,0 +1,7 @@
+# To lint here: docker compose -f .github/compose.yaml run --rm lint rumdl check .
+services:
+  lint:
+    image: ghcr.io/lahaluhem/linterpol:1.3.0
+    network_mode: none
+    volumes:
+      - ..:/work:ro
