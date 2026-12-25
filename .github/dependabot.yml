@@ -1,6 +1,14 @@
 # Written by dartender's scripts/setup/dependabot.sh, whose next run undoes hand edits.
 version: 2
 updates:
+  - package-ecosystem: docker-compose
+    directory: /.github
+    schedule:
+      interval: weekly
+    groups:
+      docker-compose:
+        patterns: ['*']
+        update-types: [minor, patch]
   - package-ecosystem: github-actions
     directory: /
     schedule:
